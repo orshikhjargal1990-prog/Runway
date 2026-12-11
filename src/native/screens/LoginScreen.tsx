@@ -22,6 +22,7 @@ import {
   LOGIN_SLIDES_VERSION_KEY,
   type LoginSlide
 } from '../../content/loginSlides';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   onLogin: (email: string, password: string) => Promise<AuthResult>;
@@ -160,10 +161,16 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
     }
 
     setSubmitting(true);
-    const result = mode === 'register'
-      ? await onRegister(normalizedName, normalizedEmail, normalizedPassword)
-      : await onLogin(normalizedEmail, normalizedPassword);
-    setSubmitting(false);
+    let result: AuthResult;
+    try {
+      result = mode === 'register'
+        ? await onRegister(normalizedName, normalizedEmail, normalizedPassword)
+        : await onLogin(normalizedEmail, normalizedPassword);
+    } catch {
+      result = { ok: false, message: 'Алдаа гарлаа. Дахин оролдоно уу.' };
+    } finally {
+      setSubmitting(false);
+    }
 
     if (!result.ok) {
       setError(result.message ?? 'Дахин оролдоно уу.');
@@ -185,7 +192,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
 
       <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 18) }]}> 
         <View style={styles.brandRow}>
-          <Text style={styles.brandMark}>↗</Text>
+          <Ionicons name="trending-up" style={styles.brandMark} />
           <Text style={styles.brand}>RUNBOOST</Text>
         </View>
         <View style={styles.brandTag}><Text style={styles.brandTagText}>RUN · SHARE · GROW</Text></View>
@@ -247,7 +254,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
                 <Text style={styles.authTitle}>{mode === 'register' ? 'Бүртгэл үүсгэх' : 'Тавтай морил'}</Text>
                 <Text style={styles.authSubtitle}>{mode === 'register' ? 'Профайлаа үүсгээд чэлленжүүдэд бүртгүүлээрэй.' : 'Өөрийн гүйлт, клуб, бүртгэлүүдээ үргэлжлүүлнэ үү.'}</Text>
               </View>
-              <Pressable accessibilityLabel="Форм хаах" style={styles.closeButton} onPress={closeAuth}><Text style={styles.closeText}>×</Text></Pressable>
+              <Pressable accessibilityLabel="Форм хаах" style={styles.closeButton} onPress={closeAuth}><Ionicons name="close" style={styles.closeText} /></Pressable>
             </View>
 
             <View style={styles.form}>
@@ -314,7 +321,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
 
             <Pressable disabled={submitting} style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]} onPress={submit}>
               <Text style={styles.primaryText}>{submitting ? 'Түр хүлээнэ үү...' : title}</Text>
-              <Text style={styles.primaryArrow}>→</Text>
+              <Ionicons name="arrow-forward" style={styles.primaryArrow} />
             </Pressable>
             <Pressable style={styles.switchLink} onPress={() => switchMode(mode === 'register' ? 'login' : 'register')}>
               <Text style={styles.switchLinkText}>{mode === 'register' ? 'Бүртгэлтэй юу? Нэвтрэх' : 'Шинэ хэрэглэгч үү? Бүртгүүлэх'}</Text>
