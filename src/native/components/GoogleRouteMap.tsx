@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
 
 export type GoogleRoute = {
   title: string;
@@ -375,7 +376,7 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
   const controlButtons = (
     <View pointerEvents="box-none" style={styles.controls}>
       <Pressable accessibilityLabel="Газрын зургийг төвлөрүүлэх" hitSlop={6} style={styles.compass} onPress={resetOrientation}>
-        <Text style={styles.compassNeedle}>▲</Text>
+        <Ionicons name="caret-up" style={styles.compassNeedle} />
         <Text style={styles.compassText}>N</Text>
       </Pressable>
       <Pressable accessibilityLabel="Газрын зургийн төрөл солих" hitSlop={6} style={styles.controlButton} onPress={toggleMapMode}>
@@ -385,10 +386,10 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
         <Text style={styles.controlText}>3D</Text>
       </Pressable>
       <Pressable accessibilityLabel="Миний байршил" hitSlop={6} style={styles.controlButton} onPress={locateUser}>
-        <Text style={styles.controlIcon}>⌖</Text>
+        <Ionicons name="locate" style={styles.controlIcon} />
       </Pressable>
       <Pressable accessibilityLabel="Маршрут зурах" hitSlop={6} style={[styles.controlButton, drawingMode && styles.activeDrawButton]} onPress={toggleDrawing}>
-        <Text style={styles.controlIcon}>✎</Text>
+        <Ionicons name="create-outline" style={styles.controlIcon} />
       </Pressable>
     </View>
   );
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   },
   controls: { position: 'absolute', right: 12, bottom: 174, alignItems: 'center', gap: 6, zIndex: 20 },
   compass: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(5,17,22,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
-  compassNeedle: { position: 'absolute', top: 4, color: '#FF5A62', fontSize: 8, fontWeight: '900' },
+  compassNeedle: { position: 'absolute', top: 4, color: '#FF5A62', fontSize: 11, fontWeight: '900' },
   compassText: { color: '#fff', fontSize: 16, fontWeight: '900' },
   controlButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(5,17,22,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 8 },
   activeControlButton: { borderColor: colors.accent, backgroundColor: 'rgba(22,101,52,0.82)' },

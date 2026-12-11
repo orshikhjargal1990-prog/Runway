@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Challenge } from '../types';
 import { colors, radius } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   challenges: Challenge[];
@@ -115,8 +116,18 @@ export function ExploreScreen(_: Props) {
           <Text style={styles.kicker}>RUNBOOST SHOP</Text>
           <Text style={styles.heading}>Гүйлтийн дэлгүүр</Text>
         </View>
-        <Pressable style={styles.cartPill} onPress={openCart}>
-          <Text style={styles.cartPillText}>{cartIds.length}</Text>
+        <Pressable
+          style={styles.cartPill}
+          onPress={openCart}
+          accessibilityRole="button"
+          accessibilityLabel={`Сагс, ${cartIds.length} бараа`}
+        >
+          <Ionicons name="cart-outline" size={22} color="#102014" />
+          {cartIds.length > 0 && (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartIds.length > 9 ? '9+' : cartIds.length}</Text>
+            </View>
+          )}
         </Pressable>
       </View>
 
@@ -184,7 +195,7 @@ export function ExploreScreen(_: Props) {
                 <Text style={styles.cartTitle}>{checkoutStep === 'done' ? 'Захиалга баталгаажлаа' : 'Таны сагс'}</Text>
               </View>
               <Pressable style={styles.cartCloseButton} onPress={closeCart}>
-                <Text style={styles.cartCloseText}>×</Text>
+                <Ionicons name="close" style={styles.cartCloseText} />
               </Pressable>
             </View>
 
@@ -286,7 +297,7 @@ export function ExploreScreen(_: Props) {
 
             {checkoutStep === 'done' ? (
               <View style={styles.doneCard}>
-                <View style={styles.doneMark}><Text style={styles.doneMarkText}>✓</Text></View>
+                <View style={styles.doneMark}><Ionicons name="checkmark" style={styles.doneMarkText} /></View>
                 <Text style={styles.doneTitle}>Захиалга амжилттай</Text>
                 <Text style={styles.doneText}>Таны худалдан авалтын хүсэлт бүртгэгдлээ. Дэлгүүрийн ажилтан баталгаажуулж холбогдох болно.</Text>
                 <Pressable style={styles.checkoutButton} onPress={closeCart}>
@@ -308,7 +319,21 @@ const styles = StyleSheet.create({
   kicker: { color: colors.accent, fontSize: 10, fontWeight: '900' },
   heading: { color: colors.text, fontSize: 29, fontWeight: '900', marginTop: 4 },
   cartPill: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
-  cartPillText: { color: '#102014', fontSize: 15, fontWeight: '900' },
+  cartBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: colors.bg
+  },
+  cartBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   hero: { height: 166, borderRadius: 22, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   heroImage: { width: '100%', height: '100%', position: 'absolute' },
   heroShade: { flex: 1, justifyContent: 'flex-end', padding: 16, backgroundColor: 'rgba(0,0,0,0.42)' },
@@ -361,7 +386,7 @@ const styles = StyleSheet.create({
   cartKicker: { color: colors.accent, fontSize: 10, fontWeight: '900' },
   cartTitle: { color: colors.text, fontSize: 24, fontWeight: '900', marginTop: 4 },
   cartCloseButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
-  cartCloseText: { color: colors.text, fontSize: 30, lineHeight: 32, fontWeight: '800' },
+  cartCloseText: { color: colors.text, fontSize: 24, lineHeight: 24, fontWeight: '800' },
   checkoutSteps: { flexDirection: 'row', gap: 7, marginTop: 16, marginBottom: 12 },
   checkoutStep: { flex: 1, minHeight: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   checkoutStepActive: { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.4)' },
