@@ -25,12 +25,9 @@ ios/Pods
 ios/build
 *.xcuserstate
 *.local
-.env
-.env.*
 !.env.example
 
 # Editor directories and files
-.vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
@@ -39,3 +36,4 @@ ios/build
 *.njsproj
 *.sln
 *.sw?
+config.bat

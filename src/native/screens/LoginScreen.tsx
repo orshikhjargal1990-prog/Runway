@@ -23,6 +23,8 @@ import {
   type LoginSlide
 } from '../../content/loginSlides';
 import { Ionicons } from '@expo/vector-icons';
+import { LegalModal } from '../components/LegalModal';
+import type { LegalDocKey } from '../legal';
 
 type Props = {
   onLogin: (email: string, password: string) => Promise<AuthResult>;
@@ -46,6 +48,8 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
   const [authOpen, setAuthOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKey | null>(null);
   const [slides, setSlides] = useState<LoginSlide[]>(DEFAULT_LOGIN_SLIDES);
   const [slideIndex, setSlideIndex] = useState(0);
   const authMotion = useRef(new Animated.Value(0)).current;
@@ -106,6 +110,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
     setName('');
     setEmail('');
     setPassword('');
+    setAcceptedTerms(false);
     setAuthOpen(true);
   };
 
@@ -157,6 +162,11 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
 
     if (normalizedPassword.length < 6) {
       setError('Нууц үг 6-аас дээш тэмдэгттэй байх ёстой.');
+      return;
+    }
+
+    if (mode === 'register' && !acceptedTerms) {
+      setError('Үйлчилгээний нөхцөл болон нууцлалын бодлогыг зөвшөөрнө үү.');
       return;
     }
 
@@ -250,7 +260,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
             <Animated.View style={[styles.authPanel, authPanelMotion]}>
             <View style={styles.authHeader}>
               <View style={styles.authTitleBlock}>
-                <Text style={styles.authEyebrow}>RUNBOOST</Text>
+                <Text style={styles.authEyebrow}>RUNWAY</Text>
                 <Text style={styles.authTitle}>{mode === 'register' ? 'Бүртгэл үүсгэх' : 'Тавтай морил'}</Text>
                 <Text style={styles.authSubtitle}>{mode === 'register' ? 'Профайлаа үүсгээд чэлленжүүдэд бүртгүүлээрэй.' : 'Өөрийн гүйлт, клуб, бүртгэлүүдээ үргэлжлүүлнэ үү.'}</Text>
               </View>
@@ -316,6 +326,35 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
                 </View>
               </View>
 
+              {mode === 'register' ? (
+                <View style={styles.termsRow}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: acceptedTerms }}
+                    accessibilityLabel="Нөхцөлийг зөвшөөрөх"
+                    hitSlop={8}
+                    onPress={() => { setAcceptedTerms(current => !current); setError(''); }}
+                  >
+                    <Ionicons name={acceptedTerms ? 'checkbox' : 'square-outline'} style={[styles.termsCheck, acceptedTerms && styles.termsCheckOn]} />
+                  </Pressable>
+                  <Text style={styles.termsText}>
+                    Би{' '}
+                    <Text style={styles.termsLink} onPress={() => setLegalDoc('terms')}>Үйлчилгээний нөхцөл</Text>
+                    {' '}болон{' '}
+                    <Text style={styles.termsLink} onPress={() => setLegalDoc('privacy')}>Нууцлалын бодлого</Text>
+                    -ыг зөвшөөрч байна. Доромжилсон, зохисгүй контент болон зан үйлийг огт тэвчихгүй гэдгийг ойлгосон.
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.termsText}>
+                  Нэвтэрснээр та{' '}
+                  <Text style={styles.termsLink} onPress={() => setLegalDoc('terms')}>Үйлчилгээний нөхцөл</Text>
+                  {' '}болон{' '}
+                  <Text style={styles.termsLink} onPress={() => setLegalDoc('privacy')}>Нууцлалын бодлого</Text>
+                  -ыг зөвшөөрнө.
+                </Text>
+              )}
+
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
 
@@ -330,6 +369,7 @@ export function LoginScreen({ onLogin, onRegister }: Props) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
     </View>
   );
 }
@@ -676,6 +716,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900'
   },
+  termsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  termsCheck: { color: 'rgba(222,244,229,0.6)', fontSize: 22 },
+  termsCheckOn: { color: colors.accent },
+  termsText: { flex: 1, color: 'rgba(222,244,229,0.72)', fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  termsLink: { color: colors.accent, fontWeight: '800', textDecorationLine: 'underline' },
   error: {
     color: '#ffc2c2',
     fontSize: 12,

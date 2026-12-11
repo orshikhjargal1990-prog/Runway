@@ -713,8 +713,9 @@ export async function fetchPosts(currentUserId?: string): Promise<Post[]> {
   throwIfError(error);
   throwIfError(followingResult.error);
   const followingIds = new Set((followingResult.data ?? []).map(item => item.following_id as string));
+  const blockedIds = new Set(currentUserId ? await fetchBlockedUserIdsSafe(currentUserId) : []);
 
-  return ((data ?? []) as unknown as PostRow[]).map(row => ({
+  return ((data ?? []) as unknown as PostRow[]).filter(row => !blockedIds.has(row.user_id)).map(row => ({
     id: row.id,
     userId: row.user_id,
     user: profileName(row.profiles),
@@ -763,14 +764,27 @@ export async function setPostLiked(postId: string, userId: string, liked: boolea
   throwIfError(error);
 }
 
-export async function fetchPostComments(postId: string): Promise<PostComment[]> {
-  const { data, error } = await supabase
-    .from('post_comments')
-    .select('id,user_id,body,created_at,profiles(name)')
-    .eq('post_id', postId)
-    .order('created_at');
+// Blocking must never break the feed (e.g. before the moderation migration is applied).
+async function fetchBlockedUserIdsSafe(userId: string): Promise<string[]> {
+  try {
+    return await fetchBlockedUserIds(userId);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchPostComments(postId: string, currentUserId?: string): Promise<PostComment[]> {
+  const [{ data, error }, blocked] = await Promise.all([
+    supabase
+      .from('post_comments')
+      .select('id,user_id,body,created_at,profiles(name)')
+      .eq('post_id', postId)
+      .order('created_at'),
+    currentUserId ? fetchBlockedUserIdsSafe(currentUserId) : Promise.resolve([] as string[])
+  ]);
   throwIfError(error);
-  return ((data ?? []) as unknown as CommentRow[]).map(comment => ({
+  const blockedIds = new Set(blocked);
+  return ((data ?? []) as unknown as CommentRow[]).filter(comment => !blockedIds.has(comment.user_id)).map(comment => ({
     id: comment.id,
     userId: comment.user_id,
     user: profileName(comment.profiles),
@@ -1382,7 +1396,9 @@ export async function fetchConversationPreviews(userId: string): Promise<Convers
     .limit(200);
   throwIfError(error);
   const messages = data ?? [];
-  const peopleIds = [...new Set(messages.map(message => message.sender_id === userId ? message.recipient_id : message.sender_id))] as string[];
+  const blockedIds = new Set(await fetchBlockedUserIdsSafe(userId));
+  const peopleIds = ([...new Set(messages.map(message => message.sender_id === userId ? message.recipient_id : message.sender_id))] as string[])
+    .filter(personId => !blockedIds.has(personId));
   const people = await fetchProfilesByIds(peopleIds);
   const peopleById = new Map(people.map(person => [person.id, person]));
   return peopleIds.map(personId => {
@@ -1412,6 +1428,74 @@ export async function sendDirectMessage(senderId: string, recipientId: string, b
     body: data.body as string,
     createdAt: data.created_at as string
   };
+}
+
+export type ReportTargetType = 'post' | 'comment' | 'message' | 'user';
+export type ReportReason = 'spam' | 'harassment' | 'hate' | 'sexual' | 'violence' | 'other';
+
+export async function reportContent(input: {
+  reporterId: string;
+  reportedUserId?: string | null;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  details?: string;
+}): Promise<void> {
+  const { error } = await supabase.from('content_reports').insert({
+    reporter_id: input.reporterId,
+    reported_user_id: input.reportedUserId ?? null,
+    target_type: input.targetType,
+    target_id: input.targetId,
+    reason: input.reason,
+    details: input.details?.trim() || null
+  });
+  throwIfError(error);
+}
+
+export async function fetchBlockedUserIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', userId);
+  throwIfError(error);
+  return (data ?? []).map(row => row.blocked_id as string);
+}
+
+export async function setUserBlocked(blockerId: string, blockedId: string, blocked: boolean): Promise<void> {
+  if (blocked) {
+    const { error } = await supabase.from('user_blocks').upsert({ blocker_id: blockerId, blocked_id: blockedId });
+    throwIfError(error);
+    return;
+  }
+  const { error } = await supabase.from('user_blocks').delete().eq('blocker_id', blockerId).eq('blocked_id', blockedId);
+  throwIfError(error);
+}
+
+async function removeOwnPostMedia(userId: string) {
+  const bucket = supabase.storage.from('post-media');
+  const { data: folders } = await bucket.list(userId, { limit: 1000 });
+  const paths: string[] = [];
+  for (const entry of folders ?? []) {
+    // Folders (one per post) have no id; files directly under the user folder do.
+    if (entry.id) {
+      paths.push(`${userId}/${entry.name}`);
+      continue;
+    }
+    const { data: files } = await bucket.list(`${userId}/${entry.name}`, { limit: 1000 });
+    for (const file of files ?? []) paths.push(`${userId}/${entry.name}/${file.name}`);
+  }
+  for (let index = 0; index < paths.length; index += 100) {
+    await bucket.remove(paths.slice(index, index + 100));
+  }
+}
+
+/** Permanently deletes the signed-in user's account and all of their data. */
+export async function deleteMyAccount(userId: string): Promise<void> {
+  try {
+    await removeOwnPostMedia(userId);
+  } catch {
+    // Media cleanup is best effort; the account row deletion below is what matters.
+  }
+  const { error } = await supabase.rpc('delete_my_account');
+  throwIfError(error);
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
 }
 
 export async function markConversationRead(userId: string, otherUserId: string): Promise<void> {

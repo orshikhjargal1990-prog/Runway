@@ -14,10 +14,15 @@ type Props = {
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
+// The shop still uses placeholder products and a simulated checkout. App Store (2.1/2.3)
+// and Google Play (deceptive behavior) reject non-functional purchase flows, so the tab
+// stays hidden until real inventory and QPay payments are connected.
+export const SHOP_ENABLED = false;
+
 const tabs: { key: TabKey; label: string; icon: IoniconName; activeIcon: IoniconName }[] = [
   { key: 'home', label: 'Нүүр', icon: 'home-outline', activeIcon: 'home' },
   { key: 'run', label: 'Гүйлт', icon: 'footsteps-outline', activeIcon: 'footsteps' },
-  { key: 'explore', label: 'Shop', icon: 'bag-handle-outline', activeIcon: 'bag-handle' },
+  ...(SHOP_ENABLED ? [{ key: 'explore' as const, label: 'Shop', icon: 'bag-handle-outline' as const, activeIcon: 'bag-handle' as const }] : []),
   { key: 'profile', label: 'Профайл', icon: 'person-outline', activeIcon: 'person' }
 ];
 
