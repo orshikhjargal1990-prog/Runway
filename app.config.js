@@ -28,7 +28,7 @@ module.exports = {
       googleMapsApiKeyConfigured: Boolean(googleMapsApiKey),
       eas: {
         ...appJson.expo.extra?.eas,
-        projectId: '05b0602d-f6ce-4b5e-9e50-780f8b08cbc6'
+        projectId: 'ba37480b-0393-47d4-992a-43200b52a716'
       }
     }
   }

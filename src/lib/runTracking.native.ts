@@ -159,8 +159,12 @@ export async function startBackgroundRunTracking(input: {
   eventId?: string;
   coordinates?: Point[];
 }): Promise<boolean> {
-  const backgroundPermission = await Location.requestBackgroundPermissionsAsync();
-  if (!backgroundPermission.granted) return false;
+  // Android: the location foreground service keeps tracking while the screen is off,
+  // so only foreground permission is needed (no ACCESS_BACKGROUND_LOCATION).
+  const locationPermission = Platform.OS === 'android'
+    ? await Location.requestForegroundPermissionsAsync()
+    : await Location.requestBackgroundPermissionsAsync();
+  if (!locationPermission.granted) return false;
 
   const notificationPermission = await Notifications.requestPermissionsAsync();
   if (!notificationPermission.granted) return false;
@@ -199,7 +203,7 @@ export async function startBackgroundRunTracking(input: {
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: 'RUNBOOST гүйлт идэвхтэй',
+        notificationTitle: 'Runway гүйлт идэвхтэй',
         notificationBody: 'Зай болон хугацааг хэмжиж байна.',
         notificationColor: '#39FF88',
         killServiceOnDestroy: false

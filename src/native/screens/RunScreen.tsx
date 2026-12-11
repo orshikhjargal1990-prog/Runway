@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Challenge, MediaItem } from '../types';
@@ -504,7 +504,12 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
         coordinates: liveCoordinatesRef.current
       });
       if (!backgroundStarted) {
-        Alert.alert('Background зөвшөөрөл хэрэгтэй', 'Аппаас гарсан үед гүйлтийн мэдээллийг notification дээр харуулахын тулд байршлыг “Always allow” болгож зөвшөөрнө үү.');
+        Alert.alert(
+          'Зөвшөөрөл хэрэгтэй',
+          Platform.OS === 'android'
+            ? 'Дэлгэц унтарсан үед гүйлтийг үргэлжлүүлэн хэмжихийн тулд байршил болон мэдэгдлийн (notification) зөвшөөрлийг өгнө үү.'
+            : 'Аппаас гарсан үед гүйлтийг хэмжихийн тулд байршлыг “Always allow” болгож зөвшөөрнө үү.'
+        );
       }
     } catch {
       Alert.alert('GPS түр боломжгүй байна', 'Гүйлт таймерын горимоор үргэлжилж байна.');

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "running-tracker-app",
-    "slug": "running-tracker-app",
+    "name": "Runway",
+    "slug": "runway",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -15,10 +15,12 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.runningtrackerapp",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "running-tracker-app гүйлтийн зай болон маршрутыг бичихийн тулд таны байршлыг ашиглана.",
+        "NSLocationWhenInUseUsageDescription": "Runway гүйлтийн зай болон маршрутыг бичихийн тулд таны байршлыг ашиглана.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Гүйлт үргэлжилж байх үед апп хаалттай байсан ч зай, маршрутыг хэмжихийн тулд таны байршлыг ашиглана.",
-        "UIBackgroundModes": ["location"],
-        "NSPhotoLibraryUsageDescription": "running-tracker-app нийтлэлд зураг, бичлэг нэмэхийн тулд таны зурагт хандана."
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "NSPhotoLibraryUsageDescription": "Runway нийтлэлд зураг, бичлэг нэмэхийн тулд таны зурагт хандана."
       }
     },
     "android": {
@@ -30,16 +32,19 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "plugins": [
       "expo-location",
       "expo-notifications",
       "expo-image-picker"
-    ]
+    ],
+    "owner": "runway-1"
   }
 }
