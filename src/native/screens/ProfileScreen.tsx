@@ -625,8 +625,14 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
     }
     try {
       setConversations(await fetchConversationPreviews(currentUserId));
-    } catch {
-      Alert.alert('Inbox ачаалсангүй', 'Supabase migration болон интернэт холболтоо шалгана уу.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      Alert.alert(
+        'Мессеж ачаалсангүй',
+        /direct_messages|schema cache/i.test(message)
+          ? 'Чатын хүснэгт Supabase дээр үүсээгүй байна. Админ migration-аа ажиллуулах шаардлагатай.'
+          : 'Интернэт холболтоо шалгаад дахин оролдоно уу.'
+      );
     }
   };
 
@@ -871,9 +877,8 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <BlurView intensity={38} tint="dark" style={styles.profileHeader}>
-          <Pressable accessibilityLabel="Профайлын зураг солих" disabled={avatarSaving} style={({ pressed }) => [styles.avatarButton, pressed && styles.avatarButtonPressed]} onPress={() => void changeProfileAvatar()}>
+          <Pressable accessibilityLabel="Бүртгэлийн тохиргоо" style={({ pressed }) => [styles.avatarButton, pressed && styles.avatarButtonPressed]} onPress={() => setSettingsOpen(true)}>
             <PersonAvatar person={dashboard.profile} style={styles.avatar} />
-            <View style={styles.avatarEditBadge}><Text style={styles.avatarEditText}>{avatarSaving ? '...' : 'Солих'}</Text></View>
           </Pressable>
           <Pressable accessibilityLabel="Нэр засах" onPress={() => setSettingsOpen(true)} style={styles.identity}>
             <View style={styles.nameRow}>
@@ -883,10 +888,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
             <Text style={styles.handle}>@{dashboard.profile.name.toLowerCase().replaceAll(' ', '.')}</Text>
           </Pressable>
           <Pressable accessibilityLabel="Мессеж" onPress={openInbox} style={styles.inboxButton}>
-            <View style={styles.chatIconBack} />
-            <View style={styles.chatIconFront}>
-              <View style={styles.chatIconTail} />
-            </View>
+            <Ionicons name="chatbubble-ellipses-outline" style={styles.chatIcon} />
             {conversations.some(item => item.unread > 0) ? <View style={styles.unreadDot} /> : null}
           </Pressable>
           <Pressable accessibilityLabel="Бүртгэлийн тохиргоо" onPress={() => setSettingsOpen(true)} style={styles.inboxButton}>
@@ -1717,8 +1719,6 @@ const styles = StyleSheet.create({
   avatarButton: { width: 66, height: 66, borderRadius: 33 },
   avatarButtonPressed: { opacity: 0.76, transform: [{ scale: 0.98 }] },
   avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(168,255,24,0.74)', backgroundColor: '#10262D' },
-  avatarEditBadge: { position: 'absolute', left: 5, right: 5, bottom: 2, minHeight: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: 'rgba(7,20,25,0.88)', borderWidth: 1, borderColor: 'rgba(182,255,46,0.5)' },
-  avatarEditText: { color: colors.accent, fontSize: 8, fontWeight: '900' },
   fallbackAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#17464C' },
   fallbackAvatarText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
   identity: { flex: 1, minWidth: 0 },
@@ -1732,9 +1732,7 @@ const styles = StyleSheet.create({
   messengerIconBack: { position: 'absolute', width: 24, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.2)', transform: [{ translateX: -4 }, { translateY: 3 }] },
   messengerIconFront: { width: 25, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   messengerBolt: { width: 10, height: 10, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#102014', transform: [{ rotate: '-35deg' }, { translateY: -1 }] },
-  chatIconBack: { position: 'absolute', width: 21, height: 17, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ translateX: -5 }, { translateY: 4 }] },
-  chatIconFront: { width: 25, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
-  chatIconTail: { position: 'absolute', right: 3, bottom: -3, width: 8, height: 8, borderRadius: 2, backgroundColor: colors.accent, transform: [{ rotate: '45deg' }] },
+  chatIcon: { color: '#FFFFFF', fontSize: 21 },
   unreadDot: { position: 'absolute', top: 5, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF496C', borderWidth: 1, borderColor: '#071419' },
   statStrip: { minHeight: 82, flexDirection: 'row', alignItems: 'stretch', gap: 9, marginTop: 14 },
   statItem: { flex: 1, minHeight: 76, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: colors.accent, borderWidth: 1, borderColor: 'rgba(255,255,255,0.38)', shadowColor: '#B6FF2E', shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 9 }, elevation: 7 },
