@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import type { MediaItem } from '../types';
 import { imagePickerAssetToPersistableUri } from '../mediaUtils';
 import { colors, radius } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   onCancel: () => void;
@@ -88,7 +89,7 @@ export function PostComposer({ onCancel, onSave, initialTitle, initialDescriptio
           {runMapMedia ? (
             <Pressable style={[styles.mapToggle, includeRunMap && styles.mapToggleActive]} onPress={() => setIncludeRunMap(current => !current)}>
               <View style={[styles.mapToggleBox, includeRunMap && styles.mapToggleBoxActive]}>
-                <Text style={styles.mapToggleCheck}>{includeRunMap ? '✓' : ''}</Text>
+                {includeRunMap ? <Ionicons name="checkmark" style={styles.mapToggleCheck} /> : null}
               </View>
               <View style={styles.mapToggleCopy}>
                 <Text style={styles.mapToggleTitle}>Гүйлтийн мэп хавсаргах</Text>
@@ -110,7 +111,7 @@ export function PostComposer({ onCancel, onSave, initialTitle, initialDescriptio
                 {item.type === 'image' ? (
                   <Image source={{ uri: item.uri }} style={styles.thumb} />
                 ) : (
-                  <View style={[styles.thumb, styles.videoThumb]}><Text style={styles.videoText}>▶</Text></View>
+                  <View style={[styles.thumb, styles.videoThumb]}><Ionicons name="play" style={styles.videoText} /></View>
                 )}
               </View>
             ))}
@@ -146,5 +147,5 @@ const styles = StyleSheet.create({
   thumbWrap: { marginRight: 10 },
   thumb: { width: 110, height: 110, borderRadius: radius.md, backgroundColor: '#000' },
   videoThumb: { alignItems: 'center', justifyContent: 'center' },
-  videoText: { color: colors.text, fontSize: 28 }
+  videoText: { color: colors.text, fontSize: 24 }
 });

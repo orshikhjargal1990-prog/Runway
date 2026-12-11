@@ -878,6 +878,42 @@ export async function updateProfileAvatar(userId: string, avatarUrl: string): Pr
   throwIfError(error);
 }
 
+export async function updateProfileName(userId: string, name: string): Promise<string> {
+  const normalizedName = name.trim().replace(/\s+/g, ' ');
+  if (normalizedName.length < 2) throw new Error('Нэр хамгийн багадаа 2 тэмдэгт байх ёстой.');
+  if (normalizedName.length > 40) throw new Error('Нэр 40 тэмдэгтээс хэтрэхгүй байх ёстой.');
+  const { error } = await supabase
+    .from('profiles')
+    .update({ name: normalizedName, updated_at: new Date().toISOString() })
+    .eq('id', userId);
+  throwIfError(error);
+  // Keep auth metadata in sync: the app reads the display name from it on next launch.
+  const { error: authError } = await supabase.auth.updateUser({ data: { name: normalizedName } });
+  throwIfError(authError);
+  return normalizedName;
+}
+
+export async function changeAccountPassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  throwIfError(userError);
+  const email = userData.user?.email;
+  if (!email) throw new Error('Нэвтэрсэн хэрэглэгч олдсонгүй. Дахин нэвтэрнэ үү.');
+
+  // Confirm the current password before allowing the change.
+  const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+  if (verifyError) {
+    if (/invalid login credentials/i.test(verifyError.message)) throw new Error('Одоогийн нууц үг буруу байна.');
+    throw new Error(verifyError.message);
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    if (/different from the old/i.test(error.message)) throw new Error('Шинэ нууц үг хуучнаасаа өөр байх ёстой.');
+    if (/at least|weak/i.test(error.message)) throw new Error('Шинэ нууц үг хэт сул байна. Илүү урт нууц үг сонгоно уу.');
+    throw new Error(error.message);
+  }
+}
+
 export async function joinChallenge(userId: string, challenge: Challenge) {
   const registrationEndsAt = new Date(Date.now() + challenge.registrationEndsInSeconds * 1000).toISOString();
   const completionMode = challengeCompletionMode(challenge);

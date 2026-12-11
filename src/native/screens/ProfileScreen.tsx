@@ -16,6 +16,8 @@ import {
   markConversationRead, sendDirectMessage, type ConversationPreview, type DirectMessage,
   updateProfileAvatar, type ProfileDashboardData, type ProfilePerson, type ProfileSummary, type RunInput
 } from '../../lib/runboostApi';
+import { Ionicons } from '@expo/vector-icons';
+import { AccountSettingsModal } from '../components/AccountSettingsModal';
 
 type Props = {
   currentUserId: string;
@@ -36,6 +38,8 @@ type Props = {
   savedRunAdditions?: RunInput[];
   dashboardRefreshKey?: number;
   onLogout: () => void;
+  currentUserEmail?: string;
+  onNameChanged?: (name: string) => void;
 };
 
 type GroupChatContext = {
@@ -412,7 +416,7 @@ function buildFriendProfileDetails(person: ProfilePerson, summary: ProfileSummar
   };
 }
 
-export function ProfileScreen({ currentUserId, currentUserName, posts, joinedChallenges, joinedClub, clubEvents, joinedClubEvents, onCancelChallenge, onCancelClubEvent, onRegisterClubEvent, onStartChallengeRun, onStartClubEventRun, routes = [], galleryAdditions = [], savedRunAdditions = [], dashboardRefreshKey = 0, onLogout }: Props) {
+export function ProfileScreen({ currentUserId, currentUserName, posts, joinedChallenges, joinedClub, clubEvents, joinedClubEvents, onCancelChallenge, onCancelClubEvent, onRegisterClubEvent, onStartChallengeRun, onStartClubEventRun, routes = [], galleryAdditions = [], savedRunAdditions = [], dashboardRefreshKey = 0, onLogout, currentUserEmail, onNameChanged }: Props) {
   const isDemo = currentUserId === 'demo-runner';
   const [dashboard, setDashboard] = useState(() => (
     isDemo ? buildDemoDashboard(currentUserId, currentUserName, posts, joinedChallenges) : buildEmptyDashboard(currentUserId, currentUserName)
@@ -447,6 +451,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
   const [selectedCalendarDay, setSelectedCalendarDay] = useState<CalendarDayDetail | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [avatarSaving, setAvatarSaving] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendRequestIds, setFriendRequestIds] = useState<string[]>([]);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
@@ -870,10 +875,13 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
             <PersonAvatar person={dashboard.profile} style={styles.avatar} />
             <View style={styles.avatarEditBadge}><Text style={styles.avatarEditText}>{avatarSaving ? '...' : 'Солих'}</Text></View>
           </Pressable>
-          <View style={styles.identity}>
-            <Text style={styles.name}>{dashboard.profile.name}</Text>
+          <Pressable accessibilityLabel="Нэр засах" onPress={() => setSettingsOpen(true)} style={styles.identity}>
+            <View style={styles.nameRow}>
+              <Text style={styles.name} numberOfLines={1}>{dashboard.profile.name}</Text>
+              <Ionicons name="pencil" style={styles.nameEditIcon} />
+            </View>
             <Text style={styles.handle}>@{dashboard.profile.name.toLowerCase().replaceAll(' ', '.')}</Text>
-          </View>
+          </Pressable>
           <Pressable accessibilityLabel="Мессеж" onPress={openInbox} style={styles.inboxButton}>
             <View style={styles.chatIconBack} />
             <View style={styles.chatIconFront}>
@@ -881,8 +889,8 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
             </View>
             {conversations.some(item => item.unread > 0) ? <View style={styles.unreadDot} /> : null}
           </Pressable>
-          <Pressable accessibilityLabel="Гарах" onPress={onLogout} style={styles.logoutButton}>
-            <Text style={styles.logoutIcon}>↪</Text>
+          <Pressable accessibilityLabel="Бүртгэлийн тохиргоо" onPress={() => setSettingsOpen(true)} style={styles.inboxButton}>
+            <Ionicons name="settings-outline" style={styles.settingsIcon} />
           </Pressable>
         </BlurView>
 
@@ -937,14 +945,14 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
               style={styles.calendarNavButton}
               onPress={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
             >
-              <Text style={styles.calendarNavText}>‹</Text>
+              <Ionicons name="chevron-back" style={styles.calendarNavText} />
             </Pressable>
             <Pressable
               accessibilityLabel="Дараагийн сар"
               style={styles.calendarNavButton}
               onPress={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
             >
-              <Text style={styles.calendarNavText}>›</Text>
+              <Ionicons name="chevron-forward" style={styles.calendarNavText} />
             </Pressable>
           </View>
         </View>
@@ -1029,7 +1037,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
                       const placeMeta = route ? `${route.area} · ${route.difficulty}` : `${run.coordinates.length} цэгтэй маршрут`;
                       return (
                         <View key={run.id} style={styles.weeklyRunCard}>
-                          {route?.image ? <Image source={{ uri: route.image }} style={styles.weeklyRunImage} /> : <View style={styles.weeklyRunImageFallback}><Text style={styles.weeklyRunPin}>⌖</Text></View>}
+                          {route?.image ? <Image source={{ uri: route.image }} style={styles.weeklyRunImage} /> : <View style={styles.weeklyRunImageFallback}><Ionicons name="location-outline" style={styles.weeklyRunPin} /></View>}
                           <View style={styles.weeklyRunBody}>
                             <Text style={styles.weeklyRunPlace} numberOfLines={1}>{placeTitle}</Text>
                             <Text style={styles.weeklyRunMeta} numberOfLines={1}>{placeMeta}</Text>
@@ -1139,7 +1147,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           const percent = Math.min(100, Math.round((completedKm / challenge.goalKm) * 100));
           const participantCount = stats?.participantCount ?? 1;
           const rank = stats?.rank ?? null;
-          return <Pressable key={challenge.id} style={({ pressed }) => [pressed && styles.challengeCardPressed]} onPress={() => setSelectedChallengeDetail({ challenge, completedKm, participants: participantCount, rank })}><BlurView intensity={34} tint="dark" style={styles.challengeCard}><Image source={{ uri: challenge.image }} style={styles.challengeImage} /><View style={styles.challengeMain}><View style={styles.challengeTitleRow}><View style={styles.flex}><Text style={styles.challengeTitle} numberOfLines={1}>{challenge.title}</Text><Text style={styles.challengeOrg}>{challenge.org}</Text></View><View style={styles.rankBadge}><Text style={styles.rankValue}>{rank ? `#${rank}` : '--'}</Text><Text style={styles.rankLabel}>байр</Text></View></View><View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${percent}%` }]} /></View><View style={styles.progressMeta}><Text style={styles.progressText}>{completedKm.toFixed(1)} / {challenge.goalKm} км</Text><Text style={styles.progressText}>{percent}% · {participantCount} хүн</Text></View><View style={styles.continueRow}><Text style={styles.continueText}>Дэлгэрэнгүй харах</Text><Text style={styles.continueArrow}>›</Text></View></View></BlurView></Pressable>;
+          return <Pressable key={challenge.id} style={({ pressed }) => [pressed && styles.challengeCardPressed]} onPress={() => setSelectedChallengeDetail({ challenge, completedKm, participants: participantCount, rank })}><BlurView intensity={34} tint="dark" style={styles.challengeCard}><Image source={{ uri: challenge.image }} style={styles.challengeImage} /><View style={styles.challengeMain}><View style={styles.challengeTitleRow}><View style={styles.flex}><Text style={styles.challengeTitle} numberOfLines={1}>{challenge.title}</Text><Text style={styles.challengeOrg}>{challenge.org}</Text></View><View style={styles.rankBadge}><Text style={styles.rankValue}>{rank ? `#${rank}` : '--'}</Text><Text style={styles.rankLabel}>байр</Text></View></View><View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${percent}%` }]} /></View><View style={styles.progressMeta}><Text style={styles.progressText}>{completedKm.toFixed(1)} / {challenge.goalKm} км</Text><Text style={styles.progressText}>{percent}% · {participantCount} хүн</Text></View><View style={styles.continueRow}><Text style={styles.continueText}>Дэлгэрэнгүй харах</Text><Ionicons name="chevron-forward" style={styles.continueArrow} /></View></View></BlurView></Pressable>;
         }) : <View style={styles.emptyState}><Text style={styles.emptyTitle}>Идэвхтэй чэлленж алга</Text><Text style={styles.emptyText}>Routes хэсгээс шинэ чэлленжид нэгдээрэй.</Text></View>}
 
         <View style={styles.sectionHead}><View><Text style={styles.sectionTitle}>Оролцох арга хэмжээнүүд</Text><Text style={styles.sectionMeta}>{joinedClubEvents.length} төлөвлөсөн</Text></View></View>
@@ -1165,7 +1173,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
               <View style={styles.achievementGlow} />
               <View style={styles.achievementTop}>
                 <View style={styles.achievementIcon}>
-                  <Text style={styles.achievementTrophy}>🏆</Text>
+                  <Ionicons name="trophy" style={styles.achievementTrophy} />
                   <Text style={styles.achievementIconText}>{item.icon}</Text>
                 </View>
                 <View style={styles.achievementUnlockedPill}><Text style={styles.achievementUnlockedText}>НЭЭГДСЭН</Text></View>
@@ -1186,14 +1194,31 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
         </ScrollView>
       </ScrollView>
 
+      <AccountSettingsModal
+        visible={settingsOpen}
+        userId={currentUserId}
+        name={dashboard.profile.name}
+        email={currentUserEmail}
+        avatarUrl={dashboard.profile.avatarUrl}
+        avatarSaving={avatarSaving}
+        isDemo={isDemo}
+        onClose={() => setSettingsOpen(false)}
+        onChangeAvatar={() => void changeProfileAvatar()}
+        onNameChanged={name => {
+          setDashboard(current => ({ ...current, profile: { ...current.profile, name } }));
+          onNameChanged?.(name);
+        }}
+        onLogout={onLogout}
+      />
+
       <Modal visible={connectionMode !== null} animationType="slide" onRequestClose={() => setConnectionMode(null)}>
-        <View style={styles.modalRoot}><View style={styles.modalHeader}><Pressable onPress={() => setConnectionMode(null)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.modalTitle}>Холбоосууд</Text><View style={styles.headerSpacer} /></View><View style={styles.segment}><Pressable style={[styles.segmentButton, connectionMode === 'following' && styles.activeSegment]} onPress={() => setConnectionMode('following')}><Text style={styles.segmentText}>Дагасан {dashboard.following.length}</Text></Pressable><Pressable style={[styles.segmentButton, connectionMode === 'followers' && styles.activeSegment]} onPress={() => setConnectionMode('followers')}><Text style={styles.segmentText}>Дагуулсан {dashboard.followers.length}</Text></Pressable></View><ScrollView contentContainerStyle={styles.listContent}>{connectionPeople.map(person => <Pressable key={person.id} style={styles.personRow} onPress={() => openPerson(person)}><PersonAvatar person={person} style={styles.rowAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{person.name}</Text><Text style={styles.rowMeta}>Профайл харах</Text></View><Text style={styles.chevron}>›</Text></Pressable>)}</ScrollView></View>
+        <View style={styles.modalRoot}><View style={styles.modalHeader}><Pressable onPress={() => setConnectionMode(null)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable><Text style={styles.modalTitle}>Холбоосууд</Text><View style={styles.headerSpacer} /></View><View style={styles.segment}><Pressable style={[styles.segmentButton, connectionMode === 'following' && styles.activeSegment]} onPress={() => setConnectionMode('following')}><Text style={styles.segmentText}>Дагасан {dashboard.following.length}</Text></Pressable><Pressable style={[styles.segmentButton, connectionMode === 'followers' && styles.activeSegment]} onPress={() => setConnectionMode('followers')}><Text style={styles.segmentText}>Дагуулсан {dashboard.followers.length}</Text></Pressable></View><ScrollView contentContainerStyle={styles.listContent}>{connectionPeople.map(person => <Pressable key={person.id} style={styles.personRow} onPress={() => openPerson(person)}><PersonAvatar person={person} style={styles.rowAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{person.name}</Text><Text style={styles.rowMeta}>Профайл харах</Text></View><Ionicons name="chevron-forward" style={styles.chevron} /></Pressable>)}</ScrollView></View>
       </Modal>
 
       <Modal visible={profileOpen} animationType="slide" onRequestClose={() => setProfileOpen(false)}>
         <View style={styles.modalRoot}>
           <BlurView intensity={58} tint="dark" style={styles.modalHeader}>
-            <Pressable onPress={() => setProfileOpen(false)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
+            <Pressable onPress={() => setProfileOpen(false)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>
             <View><Text style={styles.modalTitle}>Найзын профайл</Text><Text style={styles.modalSubtitle}>{selectedPerson?.name ?? ''}</Text></View>
             <View style={styles.headerSpacer} />
           </BlurView>
@@ -1253,18 +1278,18 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
       <Modal visible={inboxOpen} animationType="slide" onRequestClose={() => setInboxOpen(false)}>
         <View style={styles.modalRoot}>
           <BlurView intensity={58} tint="dark" style={styles.modalHeader}>
-            <Pressable onPress={() => setInboxOpen(false)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
+            <Pressable onPress={() => setInboxOpen(false)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>
             <View><Text style={styles.modalTitle}>Мессеж</Text><Text style={styles.modalSubtitle}>{dashboard.profile.name}</Text></View>
-            <Pressable accessibilityLabel="Group chat үүсгэх" onPress={() => setCreateGroupOpen(true)} style={styles.createGroupIconButton}><Text style={styles.createGroupIconText}>+</Text></Pressable>
+            <Pressable accessibilityLabel="Group chat үүсгэх" onPress={() => setCreateGroupOpen(true)} style={styles.createGroupIconButton}><Ionicons name="add" style={styles.createGroupIconText} /></Pressable>
           </BlurView>
-          <View style={styles.searchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput value={inboxQuery} onChangeText={setInboxQuery} placeholder="Хайх" placeholderTextColor="#82949B" style={styles.searchInput} /></View>
+          <View style={styles.searchBox}><Ionicons name="search" style={styles.searchIcon} /><TextInput value={inboxQuery} onChangeText={setInboxQuery} placeholder="Хайх" placeholderTextColor="#82949B" style={styles.searchInput} /></View>
           <ScrollView contentContainerStyle={styles.listContent}>
             {createdGroups.map(chat => (
               <View key={chat.id} style={styles.createdGroupCard}>
                 <Pressable style={styles.createdGroupMain} onPress={() => openCreatedGroupChat(chat)}>
                   <View style={styles.createdGroupAvatar}><Text style={styles.createdGroupAvatarText}>G</Text></View>
                   <View style={styles.flex}><Text style={styles.rowName}>{chat.title}</Text><Text style={styles.messagePreview}>{chat.memberIds.length} орсон · {chat.pendingIds.length} хүлээгдэж байна</Text></View>
-                  <Text style={styles.chevron}>›</Text>
+                  <Ionicons name="chevron-forward" style={styles.chevron} />
                 </Pressable>
                 {chat.pendingIds.length ? <View style={styles.pendingInviteList}>{chat.pendingIds.map(personId => {
                   const person = dashboard.following.find(item => item.id === personId);
@@ -1282,7 +1307,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
         <View style={styles.profileModalBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateGroupOpen(false)} />
           <BlurView intensity={68} tint="dark" style={styles.createGroupModal}>
-            <Pressable style={styles.modalClose} onPress={() => setCreateGroupOpen(false)}><Text style={styles.closeText}>×</Text></Pressable>
+            <Pressable style={styles.modalClose} onPress={() => setCreateGroupOpen(false)}><Ionicons name="close" style={styles.closeText} /></Pressable>
             <Text style={styles.createGroupTitle}>Group chat үүсгэх</Text>
             <TextInput value={groupName} onChangeText={setGroupName} placeholder="Group нэр" placeholderTextColor="#82949B" style={styles.groupNameInput} />
             <ScrollView style={styles.inviteList} contentContainerStyle={styles.inviteListContent}>
@@ -1292,7 +1317,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
                   <Pressable key={person.id} style={[styles.inviteRow, selected && styles.inviteRowSelected]} onPress={() => toggleInvite(person.id)}>
                     <PersonAvatar person={person} style={styles.rowAvatar} />
                     <View style={styles.flex}><Text style={styles.rowName}>{person.name}</Text><Text style={styles.rowMeta}>Найз · invite илгээх</Text></View>
-                    <View style={[styles.checkCircle, selected && styles.checkCircleSelected]}><Text style={styles.checkText}>{selected ? '✓' : ''}</Text></View>
+                    <View style={[styles.checkCircle, selected && styles.checkCircleSelected]}>{selected ? <Ionicons name="checkmark" style={styles.checkText} /> : null}</View>
                   </Pressable>
                 );
               })}
@@ -1306,9 +1331,9 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
 
       <Modal visible={chatPerson !== null} animationType="slide" onRequestClose={() => setChatPerson(null)}>
         <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <BlurView intensity={62} tint="dark" style={styles.chatHeader}><Pressable onPress={() => setChatPerson(null)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>{chatPerson ? <><PersonAvatar person={chatPerson} style={styles.chatAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{chatPerson.name}</Text><Text style={styles.onlineText}>Идэвхтэй</Text></View></> : null}</BlurView>
+          <BlurView intensity={62} tint="dark" style={styles.chatHeader}><Pressable onPress={() => setChatPerson(null)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>{chatPerson ? <><PersonAvatar person={chatPerson} style={styles.chatAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{chatPerson.name}</Text><Text style={styles.onlineText}>Идэвхтэй</Text></View></> : null}</BlurView>
           <ScrollView style={styles.messages} contentContainerStyle={styles.messagesContent}>{messages.map(message => { const mine = message.senderId === currentUserId; return <View key={message.id} style={[styles.bubbleWrap, mine && styles.myBubbleWrap]}><View style={[styles.bubble, mine && styles.myBubble]}><Text style={[styles.bubbleText, mine && styles.myBubbleText]}>{message.body}</Text></View><Text style={styles.bubbleTime}>{shortTime(message.createdAt)}</Text></View>; })}</ScrollView>
-          <BlurView intensity={62} tint="dark" style={styles.composer}><TextInput value={messageText} onChangeText={setMessageText} placeholder="Мессеж..." placeholderTextColor="#82949B" style={styles.messageInput} returnKeyType="send" onSubmitEditing={sendMessage} /><Pressable disabled={!messageText.trim() || sending} onPress={sendMessage} style={[styles.sendButton, (!messageText.trim() || sending) && styles.sendDisabled]}><Text style={styles.sendText}>↑</Text></Pressable></BlurView>
+          <BlurView intensity={62} tint="dark" style={styles.composer}><TextInput value={messageText} onChangeText={setMessageText} placeholder="Мессеж..." placeholderTextColor="#82949B" style={styles.messageInput} returnKeyType="send" onSubmitEditing={sendMessage} /><Pressable disabled={!messageText.trim() || sending} onPress={sendMessage} style={[styles.sendButton, (!messageText.trim() || sending) && styles.sendDisabled]}><Ionicons name="arrow-up" style={styles.sendText} /></Pressable></BlurView>
         </KeyboardAvoidingView>
       </Modal>
 
@@ -1361,7 +1386,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           {selectedEventDetail ? (
             <View style={styles.savedDetailCard}>
               <Pressable accessibilityLabel="Хаах" style={styles.savedDetailClose} onPress={() => setSelectedEventDetail(null)}>
-                <Text style={styles.savedDetailCloseText}>×</Text>
+                <Ionicons name="close" style={styles.savedDetailCloseText} />
               </Pressable>
               <Image source={{ uri: selectedEventDetail.image }} style={styles.savedDetailImage} />
               <Text style={styles.savedDetailKicker}>{selectedEventDetail.clubName}</Text>
@@ -1408,7 +1433,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setEventRegistrationNotice(null)} />
           {eventRegistrationNotice ? (
             <View style={styles.registrationSuccessCard}>
-              <View style={styles.registrationSuccessMark}><Text style={styles.registrationSuccessMarkText}>✓</Text></View>
+              <View style={styles.registrationSuccessMark}><Ionicons name="checkmark" style={styles.registrationSuccessMarkText} /></View>
               <Text style={styles.registrationSuccessTitle}>Амжилттай бүртгэгдлээ.</Text>
               <Text style={styles.registrationSuccessEvent}>{eventRegistrationNotice.title}</Text>
               <Pressable style={styles.registrationSuccessButton} onPress={() => setEventRegistrationNotice(null)}>
@@ -1425,7 +1450,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           {registrationPickerEvent ? (
             <View style={styles.registrationPickerCard}>
               <Pressable accessibilityLabel="Хаах" style={styles.registrationPickerClose} onPress={() => setRegistrationPickerEvent(null)}>
-                <Text style={styles.registrationPickerCloseText}>×</Text>
+                <Ionicons name="close" style={styles.registrationPickerCloseText} />
               </Pressable>
               <Text style={styles.registrationStepText}>2/3: Гүйлт сонгох</Text>
               <View style={styles.registrationProgressRow}><View style={styles.registrationProgressActive} /><View style={styles.registrationProgressActive} /><View style={styles.registrationProgressRest} /></View>
@@ -1449,13 +1474,13 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
                   const active = selectedRegistrationType === item.id;
                   return (
                     <Pressable key={item.id} style={[styles.registrationTypeCard, active && styles.registrationTypeCardActive]} onPress={() => setSelectedRegistrationType(item.id)}>
-                      <View style={[styles.registrationTypeIcon, { backgroundColor: item.tone }]}><Text style={styles.registrationTypeIconText}>♕</Text></View>
+                      <View style={[styles.registrationTypeIcon, { backgroundColor: item.tone }]}><Ionicons name="star" style={styles.registrationTypeIconText} /></View>
                       <View style={styles.flex}>
                         <Text style={[styles.registrationTypeTitle, { color: item.tone }]}>{item.title}</Text>
                         <Text style={styles.registrationTypeMeta}>Зай: {item.distance}</Text>
                         <Text style={styles.registrationTypeMeta}>Нас: {item.age}</Text>
                       </View>
-                      <View style={styles.registrationFeatureLine}><Text style={styles.registrationFeatureText}>✓ Энгийн дугаар</Text></View>
+                      <View style={styles.registrationFeatureLine}><Text style={styles.registrationFeatureText}><Ionicons name="checkmark" size={11} /> Энгийн дугаар</Text></View>
                       <View style={styles.registrationPriceRow}><Text style={styles.registrationPriceLabel}>Төлбөрийн дүн:</Text><Text style={styles.registrationPrice}>{item.price}</Text></View>
                       <Pressable style={[styles.registrationPayButton, active && styles.registrationPayButtonActive]} onPress={() => active && openQPayPayment()}>
                         <Text style={[styles.registrationPayText, active && styles.registrationPayTextActive]}>Төлбөр төлөх</Text>
@@ -1475,7 +1500,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           {qpayPayment ? (
             <View style={styles.qpayCard}>
               <Pressable accessibilityLabel="Хаах" style={styles.registrationPickerClose} onPress={() => setQpayPayment(null)}>
-                <Text style={styles.registrationPickerCloseText}>×</Text>
+                <Ionicons name="close" style={styles.registrationPickerCloseText} />
               </Pressable>
               <Text style={styles.qpayBrand}>QPay</Text>
               <Text style={styles.qpayTitle}>Төлбөр төлөх</Text>
@@ -1507,7 +1532,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
       <Modal visible={clubDetailOpen && Boolean(joinedClub)} animationType="slide" onRequestClose={() => setClubDetailOpen(false)}>
         <View style={styles.modalRoot}>
           <View style={styles.modalHeader}>
-            <Pressable onPress={() => setClubDetailOpen(false)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
+            <Pressable onPress={() => setClubDetailOpen(false)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>
             <View><Text style={styles.modalTitle}>Клубын дэлгэрэнгүй</Text><Text style={styles.modalSubtitle}>Бүртгэлтэй клуб</Text></View>
             <View style={styles.headerSpacer} />
           </View>
@@ -1555,7 +1580,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
       <Modal visible={Boolean(groupChat)} animationType="slide" onRequestClose={() => setGroupChat(null)}>
         <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <BlurView intensity={62} tint="dark" style={styles.chatHeader}>
-            <Pressable onPress={() => setGroupChat(null)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
+            <Pressable onPress={() => setGroupChat(null)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>
             {groupChat ? <View style={styles.flex}><Text style={styles.rowName}>{groupChat.title}</Text><Text style={styles.onlineText}>{groupChat.subtitle} · {groupChat.members} хүн</Text></View> : null}
           </BlurView>
           <ScrollView style={styles.messages} contentContainerStyle={styles.messagesContent}>
@@ -1584,7 +1609,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
               onSubmitEditing={sendGroupMessage}
             />
             <Pressable disabled={!groupMessageText.trim()} onPress={sendGroupMessage} style={[styles.sendButton, !groupMessageText.trim() && styles.sendDisabled]}>
-              <Text style={styles.sendText}>↑</Text>
+              <Ionicons name="arrow-up" style={styles.sendText} />
             </Pressable>
           </BlurView>
         </KeyboardAvoidingView>
@@ -1596,7 +1621,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           <View style={styles.profileModal}>
             {selectedGroupPerson ? (
               <>
-                <Pressable style={styles.modalClose} onPress={() => setSelectedGroupPerson(null)}><Text style={styles.closeText}>×</Text></Pressable>
+                <Pressable style={styles.modalClose} onPress={() => setSelectedGroupPerson(null)}><Ionicons name="close" style={styles.closeText} /></Pressable>
                 <PersonAvatar person={selectedGroupPerson} style={styles.largeAvatar} />
                 <Text style={styles.largeName}>{selectedGroupPerson.name}</Text>
                 <Text style={styles.friendState}>Group chat оролцогч</Text>
@@ -1624,7 +1649,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           {selectedWeeklyDay ? (
             <View style={styles.weeklyDetailCard}>
               <Pressable accessibilityLabel="Хаах" style={styles.savedDetailClose} onPress={() => setSelectedWeeklyDay(null)}>
-                <Text style={styles.savedDetailCloseText}>×</Text>
+                <Ionicons name="close" style={styles.savedDetailCloseText} />
               </Pressable>
               <Text style={styles.savedDetailKicker}>Сүүлийн 7 хоногийн гүйлт</Text>
               <Text style={styles.savedDetailTitle}>{formatRunDate(selectedWeeklyDay.date)}</Text>
@@ -1640,7 +1665,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
                   const placeMeta = route ? `${route.area} · ${route.difficulty}` : `${run.coordinates.length} цэгтэй маршрут`;
                   return (
                     <View key={run.id} style={styles.weeklyRunCard}>
-                      {route?.image ? <Image source={{ uri: route.image }} style={styles.weeklyRunImage} /> : <View style={styles.weeklyRunImageFallback}><Text style={styles.weeklyRunPin}>⌖</Text></View>}
+                      {route?.image ? <Image source={{ uri: route.image }} style={styles.weeklyRunImage} /> : <View style={styles.weeklyRunImageFallback}><Ionicons name="location-outline" style={styles.weeklyRunPin} /></View>}
                       <View style={styles.weeklyRunBody}>
                         <Text style={styles.weeklyRunPlace} numberOfLines={1}>{placeTitle}</Text>
                         <Text style={styles.weeklyRunMeta} numberOfLines={1}>{placeMeta}</Text>
@@ -1671,7 +1696,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
           {selectedGalleryPhoto ? (
             <View style={styles.galleryPreviewCard}>
               <Pressable accessibilityLabel="Хаах" style={styles.savedDetailClose} onPress={() => setSelectedGalleryPhoto(null)}>
-                <Text style={styles.savedDetailCloseText}>×</Text>
+                <Ionicons name="close" style={styles.savedDetailCloseText} />
               </Pressable>
               <Image source={{ uri: selectedGalleryPhoto.uri }} style={styles.galleryPreviewImage} />
               <Pressable style={styles.galleryDeleteButton} onPress={() => deleteGalleryPhoto(selectedGalleryPhoto.id)}>
@@ -1697,11 +1722,12 @@ const styles = StyleSheet.create({
   fallbackAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#17464C' },
   fallbackAvatarText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
   identity: { flex: 1, minWidth: 0 },
-  name: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  name: { flexShrink: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
   handle: { color: '#AFC1C8', fontSize: 11, fontWeight: '700', marginTop: 4 },
   inboxButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  logoutButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,73,108,0.16)', borderWidth: 1, borderColor: 'rgba(255,73,108,0.32)' },
-  logoutIcon: { color: '#FF8AA0', fontSize: 22, lineHeight: 24, fontWeight: '900' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nameEditIcon: { color: '#8FA2A9', fontSize: 13 },
+  settingsIcon: { color: '#FFFFFF', fontSize: 20 },
   inboxIcon: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', transform: [{ rotate: '-24deg' }] },
   messengerIconBack: { position: 'absolute', width: 24, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.2)', transform: [{ translateX: -4 }, { translateY: 3 }] },
   messengerIconFront: { width: 25, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
@@ -1749,7 +1775,7 @@ const styles = StyleSheet.create({
   activeDay: { color: '#071419' },
   calendarNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   calendarNavButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  calendarNavText: { color: '#FFFFFF', fontSize: 23, lineHeight: 25, fontWeight: '900' },
+  calendarNavText: { color: '#FFFFFF', fontSize: 18, lineHeight: 18, fontWeight: '900' },
   calendarPanel: { borderRadius: 22, padding: 12, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)' },
   calendarMonthRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
   calendarMonthTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
@@ -1824,7 +1850,7 @@ const styles = StyleSheet.create({
   progressText: { color: '#B9C9CE', fontSize: 8, fontWeight: '800' },
   continueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, marginTop: 8 },
   continueText: { color: colors.accent, fontSize: 9, fontWeight: '900' },
-  continueArrow: { color: colors.accent, fontSize: 16, lineHeight: 16 },
+  continueArrow: { color: colors.accent, fontSize: 14, lineHeight: 14 },
   profileEventCard: { minHeight: 106, flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 22, padding: 10, marginBottom: 9, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   profileEventImage: { width: 76, height: 82, borderRadius: 11, backgroundColor: '#10262D' },
   profileEventCopy: { flex: 1, minWidth: 0 },
@@ -1842,7 +1868,7 @@ const styles = StyleSheet.create({
   achievementGlow: { position: 'absolute', right: -24, top: -28, width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(168,255,24,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   achievementTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   achievementIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(168,255,24,0.15)', borderWidth: 1, borderColor: 'rgba(168,255,24,0.5)' },
-  achievementTrophy: { position: 'absolute', top: 5, right: 6, fontSize: 13 },
+  achievementTrophy: { position: 'absolute', top: 5, right: 6, fontSize: 12, color: '#F5C542' },
   achievementIconText: { color: colors.accent, fontSize: 16, fontWeight: '900', marginTop: 8 },
   achievementUnlockedPill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   achievementUnlockedText: { color: '#DDF9C9', fontSize: 7, fontWeight: '900' },
@@ -1877,12 +1903,12 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, backgroundColor: '#061016' },
   modalHeader: { minHeight: 76, paddingTop: 18, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(18,31,39,0.42)' },
   backButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  backText: { color: '#FFFFFF', fontSize: 34, lineHeight: 36, fontWeight: '300' },
+  backText: { color: '#FFFFFF', fontSize: 26, lineHeight: 26, fontWeight: '300' },
   modalTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', textAlign: 'center' },
   modalSubtitle: { color: '#8FA2A9', fontSize: 9, fontWeight: '700', textAlign: 'center', marginTop: 2 },
   headerSpacer: { width: 42 },
   createGroupIconButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(182,255,46,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
-  createGroupIconText: { color: '#102014', fontSize: 24, lineHeight: 26, fontWeight: '900' },
+  createGroupIconText: { color: '#102014', fontSize: 22, lineHeight: 22, fontWeight: '900' },
   segment: { flexDirection: 'row', margin: 14, borderRadius: 12, padding: 3, backgroundColor: 'rgba(255,255,255,0.07)' },
   segmentButton: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   activeSegment: { backgroundColor: 'rgba(182,255,46,0.16)', borderWidth: 1, borderColor: 'rgba(182,255,46,0.28)' },
@@ -1912,11 +1938,11 @@ const styles = StyleSheet.create({
   rowAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#10262D' },
   rowName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   rowMeta: { color: '#8FA2A9', fontSize: 9, fontWeight: '700', marginTop: 3 },
-  chevron: { color: '#8FA2A9', fontSize: 26 },
+  chevron: { color: '#8FA2A9', fontSize: 18 },
   profileModalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.66)' },
   profileModal: { width: '100%', maxWidth: 360, minHeight: 360, alignItems: 'center', borderRadius: 18, padding: 22, backgroundColor: '#0A1D22', borderWidth: 1, borderColor: 'rgba(220,244,248,0.24)' },
   modalClose: { position: 'absolute', right: 12, top: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  closeText: { color: '#B9C9CE', fontSize: 28 },
+  closeText: { color: '#B9C9CE', fontSize: 24 },
   largeAvatar: { width: 94, height: 94, borderRadius: 47, borderWidth: 3, borderColor: colors.accent, backgroundColor: '#10262D' },
   largeName: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 14 },
   friendState: { color: colors.accent, fontSize: 10, fontWeight: '900', marginTop: 5 },
@@ -1927,7 +1953,7 @@ const styles = StyleSheet.create({
   messageButtonText: { color: '#102014', fontSize: 12, fontWeight: '900' },
   friendRequestedButton: { opacity: 0.64, backgroundColor: 'rgba(255,255,255,0.12)' },
   searchBox: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, margin: 14, borderRadius: 18, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.11)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', shadowColor: '#000000', shadowOpacity: 0.24, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
-  searchIcon: { color: '#AFC1C8', fontSize: 18 },
+  searchIcon: { color: '#AFC1C8', fontSize: 16 },
   searchInput: { flex: 1, color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingVertical: 0 },
   conversationRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 18, paddingHorizontal: 10, marginBottom: 9, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)' },
   conversationAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#10262D' },
@@ -1962,11 +1988,11 @@ const styles = StyleSheet.create({
   messageInput: { flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 15, color: '#FFFFFF', fontSize: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   sendButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(182,255,46,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)' },
   sendDisabled: { opacity: 0.35 },
-  sendText: { color: '#102014', fontSize: 20, fontWeight: '900' },
+  sendText: { color: '#102014', fontSize: 18, fontWeight: '900' },
   detailBackdropRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.62)' },
   savedDetailCard: { width: '100%', maxWidth: 390, borderRadius: 22, padding: 16, backgroundColor: '#0A1D22', borderWidth: 1, borderColor: 'rgba(220,244,248,0.24)' },
   savedDetailClose: { position: 'absolute', right: 10, top: 10, zIndex: 3, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#132227', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
-  savedDetailCloseText: { color: '#FFFFFF', fontSize: 24, lineHeight: 26, fontWeight: '700' },
+  savedDetailCloseText: { color: '#FFFFFF', fontSize: 22, lineHeight: 22, fontWeight: '700' },
   savedDetailImage: { width: '100%', height: 145, borderRadius: 16, backgroundColor: '#10262D' },
   savedDetailKicker: { color: colors.accent, fontSize: 10, fontWeight: '900', textTransform: 'uppercase', marginTop: 14 },
   savedDetailTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', marginTop: 5 },
@@ -1992,7 +2018,7 @@ const styles = StyleSheet.create({
   registrationSuccessButtonText: { color: '#102014', fontSize: 12, fontWeight: '900' },
   registrationPickerCard: { width: '100%', maxWidth: 390, maxHeight: '88%', borderRadius: 22, padding: 16, backgroundColor: '#0A1D22', borderWidth: 1, borderColor: 'rgba(220,244,248,0.24)' },
   registrationPickerClose: { position: 'absolute', right: 10, top: 10, zIndex: 3, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#132227', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  registrationPickerCloseText: { color: '#FFFFFF', fontSize: 23, lineHeight: 25, fontWeight: '800' },
+  registrationPickerCloseText: { color: '#FFFFFF', fontSize: 20, lineHeight: 20, fontWeight: '800' },
   registrationStepText: { color: colors.accent, fontSize: 14, fontWeight: '900', marginRight: 36 },
   registrationProgressRow: { flexDirection: 'row', gap: 4, marginTop: 10 },
   registrationProgressActive: { flex: 1, height: 4, borderRadius: 3, backgroundColor: colors.accent },

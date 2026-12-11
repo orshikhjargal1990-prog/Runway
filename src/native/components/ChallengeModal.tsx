@@ -3,6 +3,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensi
 import { DEFAULT_MARATHON_REGISTRATION_CATEGORIES } from '../marathonRegistration';
 import type { Challenge, MarathonRegistrationCategoryId } from '../types';
 import { colors, radius } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   challenge: Challenge;
@@ -119,7 +120,7 @@ export function ChallengeModal({ challenge, isJoined, isStarted, progressKm = 0,
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{challenge.title}</Text>
-            <Pressable onPress={onClose}><Text style={styles.close}>×</Text></Pressable>
+            <Pressable onPress={onClose}><Ionicons name="close" style={styles.close} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.challengeMedia}>
@@ -210,7 +211,7 @@ export function ChallengeModal({ challenge, isJoined, isStarted, progressKm = 0,
                     <Pressable key={type.id} style={[styles.typeOption, selected && styles.typeOptionActive]} onPress={() => {
                       setSelectedMarathonType(type.id);
                     }}>
-                      <View style={styles.typeOptionMark}><Text style={styles.typeOptionMarkText}>{selected ? '✓' : ''}</Text></View>
+                      <View style={styles.typeOptionMark}>{selected ? <Ionicons name="checkmark" style={styles.typeOptionMarkText} /> : null}</View>
                       <View style={styles.typeOptionCopy}>
                         <Text style={styles.typeOptionTitle}>{type.title}</Text>
                         <Text style={styles.typeOptionMeta}>{type.meta}</Text>
@@ -240,12 +241,12 @@ export function ChallengeModal({ challenge, isJoined, isStarted, progressKm = 0,
                     return (
                       <Pressable key={option.id} style={[styles.registrationOptionCard, selected && styles.registrationOptionCardActive]} onPress={() => setSelectedMarathonOption(option.id)}>
                         <View style={styles.registrationOptionTop}>
-                          <View style={[styles.registrationOptionIcon, { backgroundColor: option.tone }]}><Text style={styles.registrationOptionIconText}>♕</Text></View>
+                          <View style={[styles.registrationOptionIcon, { backgroundColor: option.tone }]}><Ionicons name="star" style={styles.registrationOptionIconText} /></View>
                           <Text style={[styles.registrationOptionTitle, { color: option.tone }]}>{option.title}</Text>
                         </View>
                         <Text style={styles.registrationOptionMeta}>Зай: {option.distance}</Text>
                         <Text style={styles.registrationOptionMeta}>Нас: {option.age}</Text>
-                        <View style={styles.registrationOptionLine}><Text style={styles.registrationOptionFeature}>✓ {option.note}</Text></View>
+                        <View style={styles.registrationOptionLine}><Text style={styles.registrationOptionFeature}><Ionicons name="checkmark" size={11} /> {option.note}</Text></View>
                         <View style={[styles.registrationOptionSelect, selected && styles.registrationOptionSelectActive]}>
                           <Text style={[styles.registrationOptionSelectText, selected && styles.registrationOptionSelectTextActive]}>{selected ? 'Сонгогдсон' : 'Сонгох'}</Text>
                         </View>
@@ -341,7 +342,7 @@ export function ChallengeModal({ challenge, isJoined, isStarted, progressKm = 0,
               <Text style={styles.imagePreviewCounterText}>{previewIndex + 1} / {galleryImages.length}</Text>
             </View>
             <Pressable accessibilityLabel="Зураг хаах" style={styles.imagePreviewClose} onPress={() => setPreviewIndex(null)}>
-              <Text style={styles.imagePreviewCloseText}>×</Text>
+              <Ionicons name="close" style={styles.imagePreviewCloseText} />
             </Pressable>
           </View>
         ) : null}
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '88%', backgroundColor: '#071016', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 22 },
   title: { color: colors.text, fontSize: 26, fontWeight: '900' },
-  close: { color: colors.text, fontSize: 42, lineHeight: 42 },
+  close: { color: colors.text, fontSize: 30, lineHeight: 30 },
   content: { paddingHorizontal: 22, paddingBottom: 12 },
   challengeMedia: { height: 178, borderRadius: radius.lg, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: colors.glassLine, backgroundColor: 'rgba(255,255,255,0.08)' },
   coverImage: { width: '100%', height: '100%' },
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
   imagePreviewCounter: { position: 'absolute', bottom: 26, alignSelf: 'center', height: 30, borderRadius: 15, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
   imagePreviewCounterText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   imagePreviewClose: { position: 'absolute', right: 18, top: 18, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
-  imagePreviewCloseText: { color: '#FFFFFF', fontSize: 30, lineHeight: 32, fontWeight: '800' },
+  imagePreviewCloseText: { color: '#FFFFFF', fontSize: 24, lineHeight: 24, fontWeight: '800' },
   muted: { color: colors.muted, marginTop: 6, marginBottom: 18 },
   rules: { borderWidth: 1, borderColor: colors.glassLine, backgroundColor: colors.glassLight, borderRadius: radius.md, padding: 14, gap: 8 },
   rule: { color: 'rgba(255,255,255,0.72)', fontSize: 13, lineHeight: 19 },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Platform, View } from 'react-native';
+import { Alert, AppState, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import type { Challenge, MediaItem, Post, Runner, TabKey } from './src/native/types';
@@ -21,6 +21,7 @@ import { getAdminChallenges } from './src/lib/adminChallengeContent';
 import { getLocalClubContentOverrides, getLocalClubEvents, getLocalDeletedClubEventIds } from './src/lib/clubAdminApi';
 import { getAdminMarathonChallenges } from './src/lib/marathonAdminContent';
 import { supabase } from './src/lib/supabase';
+import { isNetworkError, NETWORK_ERROR_MESSAGE } from './src/lib/authErrors';
 import {
   createPost,
   fetchChallenges,
@@ -41,6 +42,8 @@ import {
 } from './src/lib/runboostApi';
 import type { RunInput } from './src/lib/runboostApi';
 import { enqueuePendingRun, getPendingRunCount, syncPendingRuns } from './src/lib/pendingRunSync';
+
+const AUTH_INIT_TIMEOUT_MS = 8000;
 
 type Account = {
   id: string;
@@ -190,17 +193,36 @@ function MobileApp() {
       setSignedIn(true);
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      applySession(data.session);
+    // If Supabase is unreachable, getSession() can hang while it retries the token refresh.
+    // Don't block the UI on it: fall back to the signed-out state after a timeout.
+    const authTimeout = setTimeout(() => {
+      console.warn('Supabase auth did not respond in time; continuing signed out.');
       setAuthReady(true);
-    });
+    }, AUTH_INIT_TIMEOUT_MS);
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) console.warn('Supabase getSession failed:', error.message);
+        applySession(data.session);
+      })
+      .catch(error => {
+        console.warn('Supabase getSession threw:', error);
+      })
+      .finally(() => {
+        clearTimeout(authTimeout);
+        setAuthReady(true);
+      });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       applySession(session);
       setAuthReady(true);
     });
 
-    return () => authListener.subscription.unsubscribe();
+    return () => {
+      clearTimeout(authTimeout);
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -235,6 +257,26 @@ function MobileApp() {
     () => challenges.filter(challenge => joinedChallengeIds.includes(challenge.id)),
     [challenges, joinedChallengeIds]
   );
+  // Stable references so the kept-alive ProfileScreen doesn't refetch on every App render.
+  const myPosts = useMemo(() => posts.filter(post => post.isMe), [posts]);
+  const joinedClub = useMemo(() => clubs.find(club => club.joined) ?? null, [clubs]);
+  const joinedClubEvents = useMemo(
+    () => clubEvents.filter(event => joinedClubEventIds.includes(event.id)),
+    [clubEvents, joinedClubEventIds]
+  );
+
+  // Tabs stay mounted after their first visit so switching back is instant
+  // (no remount, refetch or re-requesting location). The run tab is excluded:
+  // it relies on being freshly mounted with a reset run state.
+  const [visitedTabs, setVisitedTabs] = useState<TabKey[]>(['home']);
+  useEffect(() => {
+    setVisitedTabs(current => (current.includes(activeTab) ? current : [...current, activeTab]));
+  }, [activeTab]);
+  useEffect(() => {
+    if (!signedIn) setVisitedTabs(['home']);
+  }, [signedIn]);
+  const isTabMounted = (tab: TabKey) => tab === activeTab || visitedTabs.includes(tab);
+  const tabPaneStyle = (tab: TabKey) => (tab === activeTab ? styles.tabPane : styles.hiddenTabPane);
 
   const refreshCurrentUserData = async () => {
     if (!currentUser || currentUser.id === 'demo-runner') return;
@@ -506,8 +548,17 @@ function MobileApp() {
         <LoginScreen
           onLogin={async (email, password) => {
             const normalizedEmail = email.trim().toLowerCase();
-            const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+            let data: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>['data'];
+            let error: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>['error'];
+            try {
+              ({ data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password }));
+            } catch (caught) {
+              return { ok: false, message: isNetworkError(caught) ? NETWORK_ERROR_MESSAGE : 'Нэвтрэх үед алдаа гарлаа. Дахин оролдоно уу.' };
+            }
 
+            if (isNetworkError(error)) {
+              return { ok: false, message: NETWORK_ERROR_MESSAGE };
+            }
             if (error || !data.user) {
               return { ok: false, message: 'Имэйл эсвэл нууц үг буруу байна.' };
             }
@@ -524,22 +575,37 @@ function MobileApp() {
           onRegister={async (name, email, password) => {
             const normalizedEmail = email.trim().toLowerCase();
             const normalizedName = name.trim();
-            const { data, error } = await supabase.auth.signUp({
-              email: normalizedEmail,
-              password,
-              options: { data: { name: normalizedName } }
-            });
+            let data: Awaited<ReturnType<typeof supabase.auth.signUp>>['data'];
+            let error: Awaited<ReturnType<typeof supabase.auth.signUp>>['error'];
+            try {
+              ({ data, error } = await supabase.auth.signUp({
+                email: normalizedEmail,
+                password,
+                options: { data: { name: normalizedName } }
+              }));
+            } catch (caught) {
+              return { ok: false, message: isNetworkError(caught) ? NETWORK_ERROR_MESSAGE : 'Бүртгэл үүсгэх үед алдаа гарлаа. Дахин оролдоно уу.' };
+            }
 
+            if (isNetworkError(error)) {
+              return { ok: false, message: NETWORK_ERROR_MESSAGE };
+            }
             if (error) {
               return { ok: false, message: error.message };
             }
 
             let user = data.user;
             if (!data.session) {
-              const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-                email: normalizedEmail,
-                password
-              });
+              let signInResult: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>;
+              try {
+                signInResult = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+              } catch (caught) {
+                return { ok: false, message: isNetworkError(caught) ? NETWORK_ERROR_MESSAGE : 'Бүртгэл үүссэн ч шууд нэвтэрч чадсангүй.' };
+              }
+              const { data: signInData, error: signInError } = signInResult;
+              if (isNetworkError(signInError)) {
+                return { ok: false, message: NETWORK_ERROR_MESSAGE };
+              }
               if (signInError || !signInData.user) {
                 return { ok: false, message: 'Бүртгэл үүссэн ч шууд нэвтэрч чадсангүй. Supabase Auth дээр Confirm email тохиргоог унтраана уу.' };
               }
@@ -572,7 +638,8 @@ function MobileApp() {
             setActiveTab(tab);
           }}
         >
-          {activeTab === 'home' && (
+          {isTabMounted('home') && (
+            <View style={tabPaneStyle('home')}>
             <HomeScreen
               posts={posts}
               currentUserId={currentUser?.id ?? null}
@@ -615,6 +682,7 @@ function MobileApp() {
                 });
               }}
             />
+            </View>
           )}
           {activeTab === 'run' && (
             <RunScreen
@@ -678,23 +746,28 @@ function MobileApp() {
               }}
             />
           )}
-          {activeTab === 'explore' && (
+          {isTabMounted('explore') && (
+            <View style={tabPaneStyle('explore')}>
             <ExploreScreen
               challenges={challenges}
               joinedChallengeIds={joinedChallengeIds}
               onOpenChallenge={setSelectedChallenge}
               onRegisterChallenge={handleRegisterChallenge}
             />
+            </View>
           )}
-          {activeTab === 'profile' && (
+          {isTabMounted('profile') && (
+            <View style={tabPaneStyle('profile')}>
             <ProfileScreen
               currentUserId={currentUser?.id ?? 'demo-runner'}
               currentUserName={currentUser?.name ?? 'Гүйгч'}
-              posts={posts.filter(post => post.isMe)}
+              currentUserEmail={currentUser?.email}
+              onNameChanged={name => setCurrentUser(current => (current ? { ...current, name } : current))}
+              posts={myPosts}
               joinedChallenges={joinedChallenges}
-              joinedClub={clubs.find(club => club.joined) ?? null}
+              joinedClub={joinedClub}
               clubEvents={clubEvents}
-              joinedClubEvents={clubEvents.filter(event => joinedClubEventIds.includes(event.id))}
+              joinedClubEvents={joinedClubEvents}
               routes={routes}
               galleryAdditions={profileGalleryAdditions}
               savedRunAdditions={profileRunAdditions}
@@ -729,6 +802,7 @@ function MobileApp() {
               }}
               onLogout={() => void signOut()}
             />
+            </View>
           )}
         </Shell>
       )}
@@ -776,3 +850,8 @@ function MobileApp() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  tabPane: { flex: 1, minHeight: 0 },
+  hiddenTabPane: { display: 'none' }
+});

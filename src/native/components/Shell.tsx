@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
 import type { TabKey } from '../types';
 import { colors } from '../theme';
 
@@ -11,11 +12,13 @@ type Props = {
   children: React.ReactNode;
 };
 
-const tabs: { key: TabKey; label: string; icon: string }[] = [
-  { key: 'home', label: 'Нүүр', icon: '⌂' },
-  { key: 'run', label: 'Гүйлт', icon: '⌁' },
-  { key: 'explore', label: 'Shop', icon: '◈' },
-  { key: 'profile', label: 'Профайл', icon: '○' }
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const tabs: { key: TabKey; label: string; icon: IoniconName; activeIcon: IoniconName }[] = [
+  { key: 'home', label: 'Нүүр', icon: 'home-outline', activeIcon: 'home' },
+  { key: 'run', label: 'Гүйлт', icon: 'footsteps-outline', activeIcon: 'footsteps' },
+  { key: 'explore', label: 'Shop', icon: 'bag-handle-outline', activeIcon: 'bag-handle' },
+  { key: 'profile', label: 'Профайл', icon: 'person-outline', activeIcon: 'person' }
 ];
 
 export function Shell({ activeTab, onTabChange, children }: Props) {
@@ -29,11 +32,24 @@ export function Shell({ activeTab, onTabChange, children }: Props) {
           {tabs.map(tab => {
             const active = tab.key === activeTab;
             return (
-              <Pressable key={tab.key} style={styles.tab} onPress={() => onTabChange(tab.key)}>
-                <View style={[styles.iconWrap, active && styles.activeIconWrap]}>
-                  <Text style={[styles.icon, active && styles.active]}>{tab.icon}</Text>
-                </View>
-                <Text style={[styles.label, active && styles.active]}>{tab.label}</Text>
+              <Pressable
+                key={tab.key}
+                style={[styles.tab, active && styles.activeTab]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={tab.label}
+                onPress={() => {
+                  if (!active) onTabChange(tab.key);
+                }}
+              >
+                <Ionicons
+                  name={active ? tab.activeIcon : tab.icon}
+                  size={active ? 19 : 21}
+                  color={active ? ACTIVE_CONTENT_COLOR : INACTIVE_COLOR}
+                />
+                <Text style={[styles.label, active && styles.activeLabel]} numberOfLines={1}>
+                  {tab.label}
+                </Text>
               </Pressable>
             );
           })}
@@ -42,6 +58,9 @@ export function Shell({ activeTab, onTabChange, children }: Props) {
     </View>
   );
 }
+
+const INACTIVE_COLOR = 'rgba(219,232,237,0.62)';
+const ACTIVE_CONTENT_COLOR = colors.bg;
 
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, backgroundColor: colors.bg, overflow: 'hidden' },
@@ -70,9 +89,17 @@ const styles = StyleSheet.create({
     paddingBottom: 8
   },
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18 },
-  iconWrap: { width: 38, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  activeIconWrap: { backgroundColor: 'rgba(168,255,24,0.16)', borderWidth: 1, borderColor: 'rgba(168,255,24,0.5)', shadowColor: colors.accent, shadowOpacity: 0.32, shadowRadius: 12 },
-  icon: { color: 'rgba(219,232,237,0.62)', fontSize: 19, fontWeight: '900' },
-  label: { color: 'rgba(219,232,237,0.62)', fontSize: 9, fontWeight: '900' },
-  active: { color: colors.accent }
+  activeTab: {
+    flex: 1.7,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    backgroundColor: colors.accent,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 }
+  },
+  label: { color: INACTIVE_COLOR, fontSize: 9, fontWeight: '900' },
+  activeLabel: { color: ACTIVE_CONTENT_COLOR, fontSize: 12 }
 });

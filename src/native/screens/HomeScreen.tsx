@@ -8,6 +8,8 @@ import { colors, radius } from '../theme';
 import { PostCard } from '../components/PostCard';
 import type { RouteOption } from '../routes';
 import type { ClubEvent, RunningClub } from '../clubs';
+import { Ionicons } from '@expo/vector-icons';
+import type { IoniconName } from '../components/icons';
 
 type Props = {
   posts: Post[];
@@ -76,6 +78,7 @@ type Achievement = {
   id: string;
   category: AchievementCategory;
   icon: string;
+  ionicon?: IoniconName;
   title: string;
   description: string;
   reward: string;
@@ -190,19 +193,19 @@ const ACHIEVEMENT_CATEGORIES: { key: AchievementCategory; label: string }[] = [
   { key: 'ultimate', label: 'Домог' }
 ];
 
-const ACHIEVEMENT_THEME: Record<AchievementCategory, { color: string; muted: string; trophy: string }> = {
-  distance: { color: '#39FF88', muted: 'rgba(57,255,136,0.15)', trophy: '🏆' },
-  streak: { color: '#B6FF2E', muted: 'rgba(182,255,46,0.14)', trophy: '🔥' },
-  club: { color: '#06B6D4', muted: 'rgba(6,182,212,0.14)', trophy: '🏅' },
-  speed: { color: '#F59E0B', muted: 'rgba(245,158,11,0.16)', trophy: '⚡' },
-  special: { color: '#EC4899', muted: 'rgba(236,72,153,0.14)', trophy: '✦' },
-  discovery: { color: '#14B8A6', muted: 'rgba(20,184,166,0.14)', trophy: '🧭' },
-  mongolia: { color: '#EF4444', muted: 'rgba(239,68,68,0.13)', trophy: '⛰' },
-  ultimate: { color: '#EAB308', muted: 'rgba(234,179,8,0.16)', trophy: '★' }
+const ACHIEVEMENT_THEME: Record<AchievementCategory, { color: string; muted: string; trophy: IoniconName }> = {
+  distance: { color: '#39FF88', muted: 'rgba(57,255,136,0.15)', trophy: 'trophy' },
+  streak: { color: '#B6FF2E', muted: 'rgba(182,255,46,0.14)', trophy: 'flame' },
+  club: { color: '#06B6D4', muted: 'rgba(6,182,212,0.14)', trophy: 'medal' },
+  speed: { color: '#F59E0B', muted: 'rgba(245,158,11,0.16)', trophy: 'flash' },
+  special: { color: '#EC4899', muted: 'rgba(236,72,153,0.14)', trophy: 'sparkles' },
+  discovery: { color: '#14B8A6', muted: 'rgba(20,184,166,0.14)', trophy: 'compass' },
+  mongolia: { color: '#EF4444', muted: 'rgba(239,68,68,0.13)', trophy: 'flag' },
+  ultimate: { color: '#EAB308', muted: 'rgba(234,179,8,0.16)', trophy: 'star' }
 };
 
 const ACHIEVEMENTS: Achievement[] = [
-  { id: 'first-step', category: 'distance', icon: '⌁', title: 'First Step', description: 'Complete your first run', reward: '+50 XP', progress: 100, unlocked: true, newlyUnlocked: true },
+  { id: 'first-step', category: 'distance', icon: '⌁', ionicon: 'footsteps', title: 'First Step', description: 'Complete your first run', reward: '+50 XP', progress: 100, unlocked: true, newlyUnlocked: true },
   { id: '1k-runner', category: 'distance', icon: '1', title: '1 KM Runner', description: 'Run a total of 1 km', reward: '+100 XP', progress: 72, unlocked: false },
   { id: '5k-finisher', category: 'distance', icon: '5', title: '5 KM Finisher', description: 'Complete a 5 km run', reward: '5K badge', progress: 34, unlocked: false },
   { id: '10k-finisher', category: 'distance', icon: '10', title: '10 KM Finisher', description: 'Complete a 10 km run', reward: '10K badge', progress: 18, unlocked: false },
@@ -216,21 +219,21 @@ const ACHIEVEMENTS: Achievement[] = [
   { id: '500k-club', category: 'club', icon: '500', title: '500 KM Club', description: 'Reach 500 total km', reward: 'Silver club', progress: 6, unlocked: false },
   { id: '1000k-club', category: 'club', icon: '1K', title: '1000 KM Club', description: 'Reach 1000 total km', reward: 'Elite club', progress: 3, unlocked: false },
   { id: '5000k-legend', category: 'club', icon: '5K', title: '5000 KM Legend', description: 'Reach 5000 total km', reward: 'Legend profile', progress: 1, unlocked: false },
-  { id: 'fast-5k', category: 'speed', icon: 'ϟ', title: 'Fast 5K', description: 'Set a fast 5K time', reward: 'Speed badge', progress: 44, unlocked: false },
-  { id: 'fast-10k', category: 'speed', icon: 'ϟ', title: 'Fast 10K', description: 'Set a fast 10K time', reward: 'Tempo badge', progress: 20, unlocked: false },
+  { id: 'fast-5k', category: 'speed', icon: 'ϟ', ionicon: 'flash', title: 'Fast 5K', description: 'Set a fast 5K time', reward: 'Speed badge', progress: 44, unlocked: false },
+  { id: 'fast-10k', category: 'speed', icon: 'ϟ', ionicon: 'flash', title: 'Fast 10K', description: 'Set a fast 10K time', reward: 'Tempo badge', progress: 20, unlocked: false },
   { id: 'speed-demon', category: 'speed', icon: 'PR', title: 'Speed Demon', description: 'Set a new personal record', reward: 'PR flare', progress: 80, unlocked: false },
-  { id: 'sunrise-runner', category: 'special', icon: '☼', title: 'Sunrise Runner', description: 'Run before 7 AM', reward: 'Morning badge', progress: 100, unlocked: true },
-  { id: 'night-runner', category: 'special', icon: '◐', title: 'Night Runner', description: 'Run after sunset', reward: 'Night badge', progress: 25, unlocked: false },
-  { id: 'rain-runner', category: 'special', icon: '≈', title: 'Rain Runner', description: 'Run during rain', reward: 'Weather badge', progress: 0, unlocked: false },
-  { id: 'winter-warrior', category: 'special', icon: '✦', title: 'Winter Warrior', description: 'Run in freezing weather', reward: 'Frost badge', progress: 0, unlocked: false },
-  { id: 'city-explorer', category: 'discovery', icon: '◇', title: 'City Explorer', description: 'Complete 5 city routes', reward: 'Explorer badge', progress: 60, unlocked: false },
-  { id: 'route-hunter', category: 'discovery', icon: '⌖', title: 'Route Hunter', description: 'Discover 10 routes', reward: 'Route frame', progress: 30, unlocked: false },
-  { id: 'adventure-runner', category: 'discovery', icon: '△', title: 'Adventure Runner', description: 'Complete a new outdoor route', reward: 'Adventure badge', progress: 45, unlocked: false },
-  { id: 'sukhbaatar-square', category: 'mongolia', icon: '□', title: 'Sukhbaatar Square Runner', description: 'Complete Sukhbaatar Square route', reward: 'UB badge', progress: 70, unlocked: false },
-  { id: 'national-park', category: 'mongolia', icon: '◎', title: 'National Park Runner', description: 'Complete National Park route', reward: 'Park badge', progress: 38, unlocked: false },
-  { id: 'bogd-khan', category: 'mongolia', icon: '▲', title: 'Bogd Khan Trail Runner', description: 'Complete Bogd Khan trail', reward: 'Trail badge', progress: 12, unlocked: false },
-  { id: 'tuul-river', category: 'mongolia', icon: '≈', title: 'Tuul River Explorer', description: 'Complete Tuul River route', reward: 'River badge', progress: 18, unlocked: false },
-  { id: 'run-app-legend', category: 'ultimate', icon: '★', title: 'Run App Legend', description: 'Unlock every major badge', reward: 'Legend status', progress: 7, unlocked: false }
+  { id: 'sunrise-runner', category: 'special', icon: '☼', ionicon: 'sunny-outline', title: 'Sunrise Runner', description: 'Run before 7 AM', reward: 'Morning badge', progress: 100, unlocked: true },
+  { id: 'night-runner', category: 'special', icon: '◐', ionicon: 'moon-outline', title: 'Night Runner', description: 'Run after sunset', reward: 'Night badge', progress: 25, unlocked: false },
+  { id: 'rain-runner', category: 'special', icon: '≈', ionicon: 'rainy-outline', title: 'Rain Runner', description: 'Run during rain', reward: 'Weather badge', progress: 0, unlocked: false },
+  { id: 'winter-warrior', category: 'special', icon: '✦', ionicon: 'snow-outline', title: 'Winter Warrior', description: 'Run in freezing weather', reward: 'Frost badge', progress: 0, unlocked: false },
+  { id: 'city-explorer', category: 'discovery', icon: '◇', ionicon: 'business-outline', title: 'City Explorer', description: 'Complete 5 city routes', reward: 'Explorer badge', progress: 60, unlocked: false },
+  { id: 'route-hunter', category: 'discovery', icon: '⌖', ionicon: 'map-outline', title: 'Route Hunter', description: 'Discover 10 routes', reward: 'Route frame', progress: 30, unlocked: false },
+  { id: 'adventure-runner', category: 'discovery', icon: '△', ionicon: 'trail-sign-outline', title: 'Adventure Runner', description: 'Complete a new outdoor route', reward: 'Adventure badge', progress: 45, unlocked: false },
+  { id: 'sukhbaatar-square', category: 'mongolia', icon: '□', ionicon: 'flag-outline', title: 'Sukhbaatar Square Runner', description: 'Complete Sukhbaatar Square route', reward: 'UB badge', progress: 70, unlocked: false },
+  { id: 'national-park', category: 'mongolia', icon: '◎', ionicon: 'leaf-outline', title: 'National Park Runner', description: 'Complete National Park route', reward: 'Park badge', progress: 38, unlocked: false },
+  { id: 'bogd-khan', category: 'mongolia', icon: '▲', ionicon: 'triangle-outline', title: 'Bogd Khan Trail Runner', description: 'Complete Bogd Khan trail', reward: 'Trail badge', progress: 12, unlocked: false },
+  { id: 'tuul-river', category: 'mongolia', icon: '≈', ionicon: 'water-outline', title: 'Tuul River Explorer', description: 'Complete Tuul River route', reward: 'River badge', progress: 18, unlocked: false },
+  { id: 'run-app-legend', category: 'ultimate', icon: '★', ionicon: 'star', title: 'Run App Legend', description: 'Unlock every major badge', reward: 'Legend status', progress: 7, unlocked: false }
 ];
 
 function getWeatherCondition(weatherCode: number) {
@@ -296,7 +299,7 @@ function WeatherSceneIcon({ mood }: { mood: WeatherMood }) {
       <View style={styles.iconCloudLeft} />
       <View style={styles.iconCloudTop} />
       {mood === 'storm' ? <View style={styles.iconRainWrap}>{[0, 1, 2].map(index => <View key={index} style={[styles.iconRainDrop, { left: index * 16 }]} />)}</View> : null}
-      {mood === 'snow' ? <Text style={styles.iconSnow}>✦</Text> : null}
+      {mood === 'snow' ? <Ionicons name="snow" style={styles.iconSnow} /> : null}
     </View>
   );
 }
@@ -524,9 +527,9 @@ export function HomeScreen({
     return activeRunners.filter(runner => runner.name.toLowerCase().includes(query));
   }, [activeRunners, runnerSearchQuery]);
   const selectedClubSocials = selectedClub ? [
-    { key: 'facebook', icon: 'f', label: 'Facebook', url: selectedClub.socialLinks?.facebook, backgroundColor: '#1877F2', textColor: '#FFFFFF' },
-    { key: 'instagram', icon: 'IG', label: 'Instagram', url: selectedClub.socialLinks?.instagram, backgroundColor: '#E4405F', textColor: '#FFFFFF' },
-    { key: 'website', icon: 'www', label: 'Web', url: selectedClub.socialLinks?.website, backgroundColor: colors.accent, textColor: '#071006' }
+    { key: 'facebook', icon: 'logo-facebook' as IoniconName, label: 'Facebook', url: selectedClub.socialLinks?.facebook, backgroundColor: '#1877F2', textColor: '#FFFFFF' },
+    { key: 'instagram', icon: 'logo-instagram' as IoniconName, label: 'Instagram', url: selectedClub.socialLinks?.instagram, backgroundColor: '#E4405F', textColor: '#FFFFFF' },
+    { key: 'website', icon: 'globe-outline' as IoniconName, label: 'Web', url: selectedClub.socialLinks?.website, backgroundColor: colors.accent, textColor: '#071006' }
   ] : [];
   const joinClubEventFromDetail = (event: ClubEvent) => {
     if (!joinedClubEventIds.includes(event.id)) {
@@ -682,7 +685,7 @@ export function HomeScreen({
       />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
-        <Text style={styles.brandMark}>⌁</Text>
+        <Ionicons name="trending-up" style={styles.brandMark} />
         <View>
           <Text style={styles.brand}>RUN</Text>
           <Text style={styles.brandSub}>Performance platform</Text>
@@ -831,7 +834,10 @@ export function HomeScreen({
                     {achievement.newlyUnlocked ? (
                       <Animated.View style={[styles.unlockGlow, { backgroundColor: achievementTheme.color }, unlockPulseStyle]} />
                     ) : null}
-                    <Text style={styles.trophyIcon}>{achievement.unlocked ? achievementTheme.trophy : '🔒'}</Text>
+                    <Ionicons
+                      name={achievement.unlocked ? achievementTheme.trophy : 'lock-closed'}
+                      style={[styles.trophyIcon, { color: achievement.unlocked ? achievementTheme.color : colors.muted }]}
+                    />
                   </View>
                   <View style={[styles.categoryChip, { backgroundColor: achievementTheme.muted }]}>
                     <Text style={[styles.categoryChipText, { color: achievementTheme.color }]}>
@@ -851,7 +857,7 @@ export function HomeScreen({
                 </View>
                 <View style={styles.achievementFooter}>
                   <Text style={[styles.achievementMeta, { color: achievementTheme.color }]}>
-                    {achievement.icon} Badge
+                    {achievement.ionicon ? <Ionicons name={achievement.ionicon} size={10} /> : achievement.icon} Badge
                   </Text>
                   <View style={[styles.rewardPill, { borderColor: achievementTheme.color }]}>
                     <Text style={styles.achievementReward}>{achievement.reward}</Text>
@@ -1095,7 +1101,7 @@ export function HomeScreen({
           <Text style={styles.sectionSubtitle}>Гүйгчдийн шинэ түүхүүд</Text>
         </View>
         <Pressable onPress={onOpenComposer} style={styles.addPostButton}>
-          <Text style={styles.addPostIcon}>＋</Text>
+          <Ionicons name="add" style={styles.addPostIcon} />
         </Pressable>
       </View>
 
@@ -1137,7 +1143,7 @@ export function HomeScreen({
                 <ImageBackground source={{ uri: selectedClub.image }} imageStyle={styles.clubHeroImage} style={styles.clubHero}>
                   <LinearGradient colors={['rgba(4,12,16,0.05)', 'rgba(4,12,16,0.9)']} style={styles.clubHeroShade}>
                     <Pressable accessibilityLabel="Хаах" style={styles.clubCloseButton} onPress={() => setSelectedClubId(null)}>
-                      <Text style={styles.clubCloseText}>×</Text>
+                      <Ionicons name="close" style={styles.clubCloseText} />
                     </Pressable>
                     <View style={styles.clubHeroCopy}>
                       <Text style={styles.clubHeroMeta}>{selectedClub.city.toUpperCase()}</Text>
@@ -1169,11 +1175,10 @@ export function HomeScreen({
                         ]}
                         onPress={() => openSocialLink(item.label, item.url)}
                       >
-                        <Text style={[
-                          styles.clubModalSocialIcon,
-                          item.key === 'website' && styles.clubModalSocialWebIcon,
-                          { color: item.url ? item.textColor : '#92A4AA' }
-                        ]}>{item.icon}</Text>
+                        <Ionicons
+                          name={item.icon}
+                          style={[styles.clubModalSocialIcon, { color: item.url ? item.textColor : '#92A4AA' }]}
+                        />
                       </Pressable>
                     ))}
                   </View>
@@ -1188,7 +1193,7 @@ export function HomeScreen({
                     {(selectedClub.galleryImages.length ? selectedClub.galleryImages : [selectedClub.image]).map((image, index) => (
                       <Pressable key={`${image}-${index}`} onPress={() => setGalleryImageIndex(index)}>
                         <ImageBackground source={{ uri: image }} imageStyle={styles.clubGalleryImage} style={styles.clubGalleryImageWrap}>
-                          <View style={styles.clubGalleryZoom}><Text style={styles.clubGalleryZoomText}>↗</Text></View>
+                          <View style={styles.clubGalleryZoom}><Ionicons name="expand-outline" style={styles.clubGalleryZoomText} /></View>
                         </ImageBackground>
                       </Pressable>
                     ))}
@@ -1218,7 +1223,7 @@ export function HomeScreen({
                 ) : null}
 
                 <View style={styles.clubJoinInfoCard}>
-                  <View style={styles.clubJoinInfoIcon}><Text style={styles.clubJoinInfoIconText}>{selectedClub.joined ? '✓' : '+'}</Text></View>
+                  <View style={styles.clubJoinInfoIcon}><Ionicons name={selectedClub.joined ? 'checkmark' : 'add'} style={styles.clubJoinInfoIconText} /></View>
                   <View style={styles.clubJoinInfoCopy}>
                     <Text style={styles.clubJoinInfoTitle}>{selectedClub.joined ? 'Клубт нэгдсэн байна' : 'Клубт нэгдээд эхлээрэй'}</Text>
                     <Text style={styles.clubJoinInfoText}>
@@ -1247,7 +1252,7 @@ export function HomeScreen({
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.clubPageContent}>
               <ImageBackground source={{ uri: selectedClub.image }} style={styles.clubPageHero} imageStyle={styles.clubPageHeroImage}>
                 <LinearGradient colors={['rgba(3,10,14,0.08)', 'rgba(3,10,14,0.94)']} style={styles.clubPageHeroShade}>
-                  <Pressable accessibilityLabel="Клубын нүүр хаах" style={styles.clubPageBack} onPress={() => setClubPageOpen(false)}><Text style={styles.clubPageBackText}>‹</Text></Pressable>
+                  <Pressable accessibilityLabel="Клубын нүүр хаах" style={styles.clubPageBack} onPress={() => setClubPageOpen(false)}><Ionicons name="chevron-back" style={styles.clubPageBackText} /></Pressable>
                   <View>
                     <Text style={styles.clubPageCity}>{selectedClub.city.toUpperCase()}</Text>
                     <Text style={styles.clubPageTitle}>{selectedClub.name}</Text>
@@ -1280,7 +1285,7 @@ export function HomeScreen({
                       style={[styles.clubSocialButton, { backgroundColor: item.backgroundColor }, !item.url?.trim() && styles.clubSocialButtonDisabled]}
                       onPress={() => openSocialLink(item.label, item.url)}
                     >
-                      <Text style={[styles.clubSocialIcon, { color: item.textColor }, item.key === 'website' && styles.clubSocialWebIcon]}>{item.icon}</Text>
+                      <Ionicons name={item.icon} style={[styles.clubSocialIcon, { color: item.textColor }]} />
                     </Pressable>
                   ))}
                 </View>
@@ -1336,7 +1341,7 @@ export function HomeScreen({
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.eventDetailContent}>
                 <ImageBackground source={{ uri: selectedClubEvent.image }} imageStyle={styles.eventDetailImage} style={styles.eventDetailHero}>
                   <LinearGradient colors={['rgba(3,10,14,0.08)', 'rgba(3,10,14,0.92)']} style={styles.eventDetailShade}>
-                    <Pressable style={styles.eventDetailClose} onPress={() => setSelectedClubEvent(null)}><Text style={styles.eventDetailCloseText}>×</Text></Pressable>
+                    <Pressable style={styles.eventDetailClose} onPress={() => setSelectedClubEvent(null)}><Ionicons name="close" style={styles.eventDetailCloseText} /></Pressable>
                     <View><Text style={styles.eventDetailClub}>{selectedClubEvent.clubName}</Text><Text style={styles.eventDetailTitle}>{selectedClubEvent.title}</Text></View>
                   </LinearGradient>
                 </ImageBackground>
@@ -1371,7 +1376,7 @@ export function HomeScreen({
           <Pressable style={styles.eventSuccessBackdrop} onPress={() => setJoinedEventNotice(null)} />
           {joinedEventNotice ? (
             <View style={styles.eventSuccessCard}>
-              <View style={styles.eventSuccessMark}><Text style={styles.eventSuccessMarkText}>✓</Text></View>
+              <View style={styles.eventSuccessMark}><Ionicons name="checkmark" style={styles.eventSuccessMarkText} /></View>
               <Text style={styles.eventSuccessTitle}>Танд амжилт хүсье</Text>
               <Text style={styles.eventSuccessBody}>Event таны профайлд нэмэгдлээ.</Text>
               <Text style={styles.eventSuccessEvent}>{joinedEventNotice.title}</Text>
@@ -1388,7 +1393,7 @@ export function HomeScreen({
           <Pressable style={styles.eventSuccessBackdrop} onPress={() => setJoinedClubNotice(null)} />
           {joinedClubNotice ? (
             <View style={styles.eventSuccessCard}>
-              <View style={styles.eventSuccessMark}><Text style={styles.eventSuccessMarkText}>✓</Text></View>
+              <View style={styles.eventSuccessMark}><Ionicons name="checkmark" style={styles.eventSuccessMarkText} /></View>
               <Text style={styles.clubSuccessTitle}>Та амжилттай нэгдлээ</Text>
               <Text style={styles.clubSuccessBody}>Клуб таны профайлд орлоо. Баярлалаа.</Text>
               <Text style={styles.eventSuccessEvent}>{joinedClubNotice.name}</Text>
@@ -1411,12 +1416,12 @@ export function HomeScreen({
                 <Text style={styles.runnerDirectorySubtitle}>{activeRunners.length} гүйгч нийт км-ээр эрэмбэлэгдсэн</Text>
               </View>
               <Pressable accessibilityLabel="Жагсаалт хаах" style={styles.runnerDirectoryClose} onPress={() => setRunnerDirectoryOpen(false)}>
-                <Text style={styles.runnerDirectoryCloseText}>×</Text>
+                <Ionicons name="close" style={styles.runnerDirectoryCloseText} />
               </Pressable>
             </View>
 
             <View style={styles.runnerSearchBox}>
-              <Text style={styles.runnerSearchIcon}>⌕</Text>
+              <Ionicons name="search" style={styles.runnerSearchIcon} />
               <TextInput
                 value={runnerSearchQuery}
                 onChangeText={setRunnerSearchQuery}
@@ -1428,7 +1433,7 @@ export function HomeScreen({
               />
               {runnerSearchQuery ? (
                 <Pressable accessibilityLabel="Хайлт цэвэрлэх" hitSlop={8} onPress={() => setRunnerSearchQuery('')}>
-                  <Text style={styles.runnerSearchClear}>×</Text>
+                  <Ionicons name="close-circle" style={styles.runnerSearchClear} />
                 </Pressable>
               ) : null}
             </View>
@@ -1464,7 +1469,7 @@ export function HomeScreen({
                           onToggleFollow(runner.id);
                         }}
                       >
-                        <Text style={styles.runnerDirectoryFollowText}>{followed ? '✓' : '+'}</Text>
+                        <Ionicons name={followed ? 'checkmark' : 'add'} style={styles.runnerDirectoryFollowText} />
                       </Pressable>
                       <Pressable
                         style={styles.runnerDirectoryHide}
@@ -1473,7 +1478,7 @@ export function HomeScreen({
                           onRemoveRunner(runner.id);
                         }}
                       >
-                        <Text style={styles.runnerDirectoryHideText}>×</Text>
+                        <Ionicons name="close" style={styles.runnerDirectoryHideText} />
                       </Pressable>
                     </View>
                   </Pressable>
@@ -1507,7 +1512,7 @@ export function HomeScreen({
                       setSelectedRunner(null);
                       setSelectedRunnerRun(null);
                     }}>
-                      <Text style={styles.runnerProfileCloseText}>×</Text>
+                      <Ionicons name="close" style={styles.runnerProfileCloseText} />
                     </Pressable>
                     <View>
                       <Image source={{ uri: selectedRunner.avatar }} style={styles.runnerProfileAvatar} />
@@ -1583,7 +1588,7 @@ export function HomeScreen({
                           <Text style={styles.runnerProfileCompletedTitle} numberOfLines={1}>{event.title}</Text>
                           <Text style={styles.runnerProfileCompletedMeta} numberOfLines={1}>{event.clubName} · {event.distanceKm ? `${event.distanceKm} км` : 'Open run'}</Text>
                         </View>
-                        <View style={styles.runnerProfileCompletedBadge}><Text style={styles.runnerProfileCompletedBadgeText}>✓</Text></View>
+                        <View style={styles.runnerProfileCompletedBadge}><Ionicons name="checkmark" style={styles.runnerProfileCompletedBadgeText} /></View>
                       </View>
                     ))}
                   </View>
@@ -1633,7 +1638,7 @@ export function HomeScreen({
                     style={[styles.runnerProfileFollowButton, followedRunnerIds.includes(selectedRunner.id) && styles.runnerProfileFollowingButton]}
                     onPress={() => onToggleFollow(selectedRunner.id)}
                   >
-                    <Text style={styles.runnerProfileFollowText}>{followedRunnerIds.includes(selectedRunner.id) ? '✓ Найз' : '＋ Дагах'}</Text>
+                    <Text style={styles.runnerProfileFollowText}>{followedRunnerIds.includes(selectedRunner.id) ? <><Ionicons name="checkmark" size={12} /> Найз</> : <><Ionicons name="add" size={12} /> Дагах</>}</Text>
                   </Pressable>
                   <Pressable
                     style={styles.runnerProfileRemoveButton}
@@ -1660,7 +1665,7 @@ export function HomeScreen({
               <ImageBackground source={{ uri: selectedRunnerRun.image }} imageStyle={styles.runnerRunDetailImage} style={styles.runnerRunDetailHero}>
                 <LinearGradient colors={['rgba(4,12,16,0.08)', 'rgba(4,12,16,0.92)']} style={styles.runnerRunDetailHeroShade}>
                   <Pressable accessibilityLabel="Гүйлтийн мэдээлэл хаах" style={styles.runnerRunDetailClose} onPress={() => setSelectedRunnerRun(null)}>
-                    <Text style={styles.runnerRunDetailCloseText}>×</Text>
+                    <Ionicons name="close" style={styles.runnerRunDetailCloseText} />
                   </Pressable>
                   <Text style={styles.runnerRunDetailEyebrow}>ТУХАЙН ӨДРИЙН ГҮЙЛТ</Text>
                   <Text style={styles.runnerRunDetailTitle}>{selectedRunnerRun.routeTitle}</Text>
@@ -1704,20 +1709,20 @@ export function HomeScreen({
               />
               <View style={styles.galleryLightboxHeader}>
                 <Text style={styles.galleryLightboxTitle}>{selectedClub.name}</Text>
-                <Pressable accessibilityLabel="Зураг хаах" style={styles.galleryLightboxClose} onPress={() => setGalleryImageIndex(null)}><Text style={styles.galleryLightboxCloseText}>×</Text></Pressable>
+                <Pressable accessibilityLabel="Зураг хаах" style={styles.galleryLightboxClose} onPress={() => setGalleryImageIndex(null)}><Ionicons name="close" style={styles.galleryLightboxCloseText} /></Pressable>
               </View>
               <View style={styles.galleryLightboxControls}>
                 <Pressable
                   accessibilityLabel="Өмнөх зураг"
                   style={styles.galleryLightboxArrow}
                   onPress={() => setGalleryImageIndex(current => current === null ? null : Math.max(0, current - 1))}
-                ><Text style={styles.galleryLightboxArrowText}>‹</Text></Pressable>
+                ><Ionicons name="chevron-back" style={styles.galleryLightboxArrowText} /></Pressable>
                 <Text style={styles.galleryLightboxIndex}>{galleryImageIndex + 1} / {(selectedClub.galleryImages.length || 1)}</Text>
                 <Pressable
                   accessibilityLabel="Дараагийн зураг"
                   style={styles.galleryLightboxArrow}
                   onPress={() => setGalleryImageIndex(current => current === null ? null : Math.min((selectedClub.galleryImages.length || 1) - 1, current + 1))}
-                ><Text style={styles.galleryLightboxArrowText}>›</Text></Pressable>
+                ><Ionicons name="chevron-forward" style={styles.galleryLightboxArrowText} /></Pressable>
               </View>
             </>
           ) : null}
@@ -1920,11 +1925,11 @@ const styles = StyleSheet.create({
   runnerDirectoryTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 4 },
   runnerDirectorySubtitle: { color: '#9FB2B9', fontSize: 11, fontWeight: '800', marginTop: 5 },
   runnerDirectoryClose: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  runnerDirectoryCloseText: { color: '#D7E4E9', fontSize: 25, lineHeight: 27, fontWeight: '700' },
+  runnerDirectoryCloseText: { color: '#D7E4E9', fontSize: 22, lineHeight: 22, fontWeight: '700' },
   runnerSearchBox: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 18, marginBottom: 12, borderRadius: 15, paddingHorizontal: 13, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   runnerSearchIcon: { color: colors.accent, fontSize: 18, fontWeight: '900' },
   runnerSearchInput: { flex: 1, height: 44, color: '#FFFFFF', fontSize: 13, fontWeight: '800', padding: 0 },
-  runnerSearchClear: { color: '#D7E4E9', fontSize: 20, lineHeight: 22, fontWeight: '800' },
+  runnerSearchClear: { color: '#D7E4E9', fontSize: 18, lineHeight: 18, fontWeight: '800' },
   runnerDirectoryList: { gap: 10, paddingHorizontal: 18, paddingBottom: 24 },
   runnerDirectoryRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 10, backgroundColor: 'rgba(255,255,255,0.065)', borderWidth: 1, borderColor: 'rgba(220,244,248,0.16)' },
   runnerDirectoryRowPressed: { opacity: 0.78, transform: [{ scale: 0.992 }] },
@@ -1942,7 +1947,7 @@ const styles = StyleSheet.create({
   runnerDirectoryFollowing: { backgroundColor: colors.secondary },
   runnerDirectoryFollowText: { color: '#071A20', fontSize: 16, fontWeight: '900' },
   runnerDirectoryHide: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  runnerDirectoryHideText: { color: '#D7E4E9', fontSize: 18, lineHeight: 20, fontWeight: '800' },
+  runnerDirectoryHideText: { color: '#D7E4E9', fontSize: 16, lineHeight: 16, fontWeight: '800' },
   runnerDirectoryEmpty: { minHeight: 180, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   runnerDirectoryEmptyTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
   runnerDirectoryEmptyText: { color: '#9FB2B9', fontSize: 11, fontWeight: '800', marginTop: 6 },
@@ -1954,7 +1959,7 @@ const styles = StyleSheet.create({
   runnerProfileHeroImage: { opacity: 0.56 },
   runnerProfileHeroShade: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 22 },
   runnerProfileClose: { position: 'absolute', right: 14, top: 14, width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: 'rgba(4,13,17,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
-  runnerProfileCloseText: { color: '#D7E4E9', fontSize: 25, lineHeight: 27, fontWeight: '700' },
+  runnerProfileCloseText: { color: '#D7E4E9', fontSize: 22, lineHeight: 22, fontWeight: '700' },
   runnerProfileAvatar: { alignSelf: 'center', width: 112, height: 112, borderRadius: 56, borderWidth: 3, borderColor: colors.accent, backgroundColor: '#10262D' },
   runnerProfileName: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', marginTop: 14, textAlign: 'center' },
   runnerProfileHandle: { color: '#D5E3E8', fontSize: 11, fontWeight: '800', marginTop: 4, textAlign: 'center' },
@@ -2009,7 +2014,7 @@ const styles = StyleSheet.create({
   runnerRunDetailImage: { opacity: 0.62 },
   runnerRunDetailHeroShade: { flex: 1, justifyContent: 'flex-end', padding: 16 },
   runnerRunDetailClose: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,13,17,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  runnerRunDetailCloseText: { color: '#D7E4E9', fontSize: 22, lineHeight: 24, fontWeight: '800' },
+  runnerRunDetailCloseText: { color: '#D7E4E9', fontSize: 20, lineHeight: 20, fontWeight: '800' },
   runnerRunDetailEyebrow: { color: colors.accent, fontSize: 8, fontWeight: '900' },
   runnerRunDetailTitle: { color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: '900', marginTop: 5 },
   runnerRunDetailMeta: { color: '#C6D4DA', fontSize: 10, fontWeight: '800', marginTop: 5 },
@@ -2029,7 +2034,7 @@ const styles = StyleSheet.create({
   clubHeroImage: { opacity: 0.94 },
   clubHeroShade: { flex: 1, justifyContent: 'space-between', padding: 16 },
   clubCloseButton: { alignSelf: 'flex-end', width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,13,17,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
-  clubCloseText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '500' },
+  clubCloseText: { color: '#FFFFFF', fontSize: 22, lineHeight: 22, fontWeight: '500' },
   clubHeroCopy: { paddingRight: 18 },
   clubHeroMeta: { color: colors.accent, fontSize: 10, fontWeight: '900' },
   clubHeroTitle: { color: '#FFFFFF', fontSize: 25, fontWeight: '900', marginTop: 5 },
@@ -2045,8 +2050,7 @@ const styles = StyleSheet.create({
   clubModalSocialRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   clubModalSocialButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)' },
   clubModalSocialButtonDisabled: { opacity: 0.82 },
-  clubModalSocialIcon: { fontSize: 15, fontWeight: '900' },
-  clubModalSocialWebIcon: { fontSize: 9, letterSpacing: 0 },
+  clubModalSocialIcon: { fontSize: 18, fontWeight: '900' },
   clubGallerySection: { marginTop: 20 },
   clubGalleryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 17, marginBottom: 10 },
   clubGalleryTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
@@ -2085,7 +2089,7 @@ const styles = StyleSheet.create({
   clubPageHeroImage: { opacity: 0.96 },
   clubPageHeroShade: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 50, paddingBottom: 24 },
   clubPageBack: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(3,12,15,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
-  clubPageBackText: { color: '#FFFFFF', fontSize: 31, lineHeight: 33 },
+  clubPageBackText: { color: '#FFFFFF', fontSize: 24, lineHeight: 24 },
   clubPageCity: { color: colors.accent, fontSize: 10, fontWeight: '900' },
   clubPageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '900', marginTop: 5 },
   clubPageMembers: { color: '#D5E2E6', fontSize: 11, fontWeight: '800', marginTop: 7 },
@@ -2103,8 +2107,7 @@ const styles = StyleSheet.create({
   clubSocialRow: { flexDirection: 'row', gap: 10, marginTop: 11 },
   clubSocialButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.36)', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
   clubSocialButtonDisabled: { opacity: 0.82 },
-  clubSocialIcon: { fontSize: 16, fontWeight: '900' },
-  clubSocialWebIcon: { fontSize: 10, letterSpacing: 0 },
+  clubSocialIcon: { fontSize: 18, fontWeight: '900' },
   clubPageEvent: { minHeight: 126, flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)' },
   clubPageEventImageWrap: { width: 96, height: 96 },
   clubPageEventImage: { borderRadius: 10 },
@@ -2136,7 +2139,7 @@ const styles = StyleSheet.create({
   eventDetailImage: { opacity: 0.96 },
   eventDetailShade: { flex: 1, justifyContent: 'space-between', padding: 16 },
   eventDetailClose: { alignSelf: 'flex-end', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(3,12,15,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.36)' },
-  eventDetailCloseText: { color: '#FFFFFF', fontSize: 27, lineHeight: 29 },
+  eventDetailCloseText: { color: '#FFFFFF', fontSize: 22, lineHeight: 22 },
   eventDetailClub: { color: colors.accent, fontSize: 9, fontWeight: '900' },
   eventDetailTitle: { color: '#FFFFFF', fontSize: 24, fontWeight: '900', marginTop: 5 },
   eventDetailMetaRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', marginHorizontal: 15, marginTop: 15, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)' },
@@ -2178,9 +2181,9 @@ const styles = StyleSheet.create({
   galleryLightboxHeader: { position: 'absolute', left: 18, right: 18, top: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   galleryLightboxTitle: { flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
   galleryLightboxClose: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  galleryLightboxCloseText: { color: '#FFFFFF', fontSize: 27, lineHeight: 29 },
+  galleryLightboxCloseText: { color: '#FFFFFF', fontSize: 24, lineHeight: 24 },
   galleryLightboxControls: { position: 'absolute', left: 18, right: 18, bottom: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   galleryLightboxArrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
-  galleryLightboxArrowText: { color: '#FFFFFF', fontSize: 30, lineHeight: 32 },
+  galleryLightboxArrowText: { color: '#FFFFFF', fontSize: 26, lineHeight: 26 },
   galleryLightboxIndex: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' }
 });

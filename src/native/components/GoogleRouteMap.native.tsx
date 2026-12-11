@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GoogleRoute } from './GoogleRouteMap';
 import { colors } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   route: GoogleRoute;
@@ -513,7 +514,7 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
         {compactControls ? null : (
           <View pointerEvents="box-none" style={[styles.controls, { bottom: controlBottomOffset }]}>
             <Pressable accessibilityLabel="Газрын зургийг төвлөрүүлэх" hitSlop={12} style={styles.compass} onPress={resetOrientation}>
-              <Text style={styles.compassNeedle}>▲</Text>
+              <Ionicons name="caret-up" style={styles.compassNeedle} />
               <Text style={styles.compassText}>N</Text>
             </Pressable>
             <Pressable accessibilityLabel="Газрын зургийн төрөл солих" hitSlop={12} style={styles.controlButton} onPress={toggleMapType}>
@@ -523,7 +524,7 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
               <Text style={styles.controlText}>3D</Text>
             </Pressable>
             <Pressable accessibilityLabel="Миний байршил" hitSlop={12} style={styles.controlButton} onPress={locateUser}>
-              <Text style={styles.controlIcon}>⌖</Text>
+              <Ionicons name="locate" style={styles.controlIcon} />
             </Pressable>
           </View>
         )}
@@ -695,7 +696,7 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
 
       {compactControls ? null : <View pointerEvents="box-none" style={[styles.controls, { bottom: controlBottomOffset }]}>
         <Pressable accessibilityLabel="Газрын зургийг төвлөрүүлэх" hitSlop={12} style={styles.compass} onPress={resetOrientation}>
-          <Text style={styles.compassNeedle}>▲</Text>
+          <Ionicons name="caret-up" style={styles.compassNeedle} />
           <Text style={styles.compassText}>N</Text>
         </Pressable>
 
@@ -706,7 +707,7 @@ export function GoogleRouteMap({ route, liveCoordinates = [], focusCoordinate, f
           <Text style={styles.controlText}>3D</Text>
         </Pressable>
         <Pressable accessibilityLabel="Миний байршил" hitSlop={12} style={styles.controlButton} onPress={locateUser}>
-          <Text style={styles.controlIcon}>⌖</Text>
+          <Ionicons name="locate" style={styles.controlIcon} />
         </Pressable>
       </View>}
       {controlStatus ? <View pointerEvents="none" style={[styles.controlStatus, { bottom: controlBottomOffset + 152 }]}><Text style={styles.controlStatusText}>{controlStatus}</Text></View> : null}
@@ -794,7 +795,7 @@ const styles = StyleSheet.create({
   },
   controls: { position: 'absolute', right: 14, alignItems: 'center', gap: 8, zIndex: 40, elevation: 40 },
   compass: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,12,18,0.84)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', shadowColor: '#000', shadowOpacity: 0.26, shadowRadius: 10 },
-  compassNeedle: { position: 'absolute', top: 4, color: '#FF5A62', fontSize: 8, fontWeight: '900' },
+  compassNeedle: { position: 'absolute', top: 4, color: '#FF5A62', fontSize: 11, fontWeight: '900' },
   compassText: { color: '#fff', fontSize: 16, fontWeight: '900' },
   controlButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,12,18,0.84)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', shadowColor: '#000', shadowOpacity: 0.26, shadowRadius: 10 },
   activeControlButton: { borderColor: colors.accent, backgroundColor: 'rgba(22,101,52,0.82)' },
