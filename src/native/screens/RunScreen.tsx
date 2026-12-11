@@ -12,6 +12,7 @@ import {
   startBackgroundRunTracking,
   stopBackgroundRunTracking
 } from '../../lib/runTracking';
+import { Ionicons } from '@expo/vector-icons';
 
 function isSingleRunChallenge(challenge: Challenge | null) {
   return challenge?.completionMode === 'single_run' || (!challenge?.completionMode && challenge?.group === '5k');
@@ -666,17 +667,17 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
 
             <View style={styles.runningStats}>
               <View style={styles.runningStatCard}>
-                <Text style={styles.runningStatIcon}>◷</Text>
+                <Ionicons name="time-outline" style={styles.runningStatIcon} />
                 <Text style={styles.runningStatValue}>{formatDuration(elapsedSeconds)}</Text>
                 <Text style={styles.runningStatLabel}>Duration</Text>
               </View>
               <View style={styles.runningStatCard}>
-                <Text style={[styles.runningStatIcon, styles.paceIcon]}>ϟ</Text>
+                <Ionicons name="speedometer-outline" style={[styles.runningStatIcon, styles.paceIcon]} />
                 <Text style={styles.runningStatValue}>{pace}</Text>
                 <Text style={styles.runningStatLabel}>Pace</Text>
               </View>
               <View style={styles.runningStatCard}>
-                <Text style={[styles.runningStatIcon, styles.calorieIcon]}>◇</Text>
+                <Ionicons name="flame-outline" style={[styles.runningStatIcon, styles.calorieIcon]} />
                 <Text style={styles.runningStatValue}>{calories}</Text>
                 <Text style={styles.runningStatLabel}>Calories</Text>
               </View>
@@ -687,17 +688,17 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
             {paused ? (
               <View style={styles.pauseActions}>
                 <Pressable style={({ pressed }) => [styles.resumeButton, pressed && styles.actionButtonPressed]} onPress={() => void resumeRun()}>
-                  <View style={styles.resumeIconWrap}><Text style={styles.resumeIcon}>▶</Text></View>
+                  <View style={styles.resumeIconWrap}><Ionicons name="play" style={styles.resumeIcon} /></View>
                   <Text style={styles.resumeText}>Үргэлжлүүлэх</Text>
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.finishButton, pressed && styles.actionButtonPressed]} onPress={() => void finishRun()}>
-                  <View style={styles.finishIconWrap}><Text style={styles.finishIcon}>■</Text></View>
+                  <View style={styles.finishIconWrap}><Ionicons name="stop" style={styles.finishIcon} /></View>
                   <Text style={styles.finishText}>Гүйлт дуусгах</Text>
                 </Pressable>
               </View>
             ) : (
               <Pressable style={styles.liveStopButton} onPress={pauseRun}>
-                <Text style={styles.liveStopIcon}>■</Text>
+                <Ionicons name="stop" style={styles.liveStopIcon} />
               </Pressable>
             )}
           </View>
@@ -706,7 +707,7 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
             <View style={styles.finishedSummaryCard}>
               <View style={styles.finishedHeader}>
                 <View><Text style={styles.finishedEyebrow}>ГҮЙЛТ ДУУССАН</Text><Text style={styles.finishedTitle}>Таны гүйлтийн тойм</Text><Text style={styles.finishedArea}>{selectedRouteTitle}</Text></View>
-                <View style={styles.finishedCheck}><Text style={styles.finishedCheckText}>✓</Text></View>
+                <View style={styles.finishedCheck}><Ionicons name="checkmark" style={styles.finishedCheckText} /></View>
               </View>
 
               <View style={styles.finishedDistanceHero}><Text style={styles.finishedDistanceValue}>{savedDistanceKm.toFixed(2)}</Text><Text style={styles.finishedDistanceUnit}>КИЛОМЕТР</Text></View>
@@ -727,11 +728,11 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
               </View>
 
               <View style={styles.replayProgress}><View style={[styles.replayProgressFill, { width: `${savedRouteCoordinates.length > 0 ? (replayPointCount / savedRouteCoordinates.length) * 100 : 0}%` }]} /></View>
-              <Pressable style={styles.replayButton} onPress={playRoute}><Text style={styles.replayIcon}>{replaying ? '■' : '▶'}</Text><Text style={styles.replayText}>{replaying ? 'Маршрут тоглож байна' : 'Гүйсэн маршрутыг тоглуулах'}</Text></Pressable>
+              <Pressable style={styles.replayButton} onPress={playRoute}><Ionicons name={replaying ? 'stop' : 'play'} style={styles.replayIcon} /><Text style={styles.replayText}>{replaying ? 'Маршрут тоглож байна' : 'Гүйсэн маршрутыг тоглуулах'}</Text></Pressable>
 
               <View style={styles.finishedActions}>
                 <Pressable style={styles.postRunButton} onPress={openRunPostComposer}>
-                  <Text style={styles.postRunIcon}>＋</Text>
+                  <Ionicons name="add" style={styles.postRunIcon} />
                   <Text style={styles.postRunText}>Гүйлтээ постлох</Text>
                 </Pressable>
                 <Pressable style={styles.startAgainButton} onPress={start}>
@@ -811,7 +812,7 @@ export function RunScreen({ activeChallenge, activeChallengeProgressKm = 0, acti
             <View pointerEvents="box-none" style={styles.centerStage}>
               <Animated.View pointerEvents="none" style={[styles.startPulse, startPulseStyle]} />
               <Pressable disabled={starting} style={[styles.startButton, starting && styles.startButtonBusy]} onPress={start}>
-                <Text style={styles.playIcon}>{starting ? '…' : '▶'}</Text>
+                {starting ? <Text style={styles.playIcon}>…</Text> : <Ionicons name="play" style={styles.playIcon} />}
                 <Text style={styles.startText}>{starting ? 'ЭХЭЛЖ БАЙНА' : 'START'}</Text>
               </Pressable>
             </View>
@@ -897,8 +898,8 @@ const styles = StyleSheet.create({
   actionButtonPressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   resumeIconWrap: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(6,18,14,0.16)' },
   finishIconWrap: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
-  resumeIcon: { color: '#07150f', fontSize: 12, fontWeight: '900', marginLeft: 2 },
-  finishIcon: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  resumeIcon: { color: '#07150f', fontSize: 14, fontWeight: '900', marginLeft: 2 },
+  finishIcon: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   resumeText: { color: '#07150f', fontSize: 12, fontWeight: '900' },
   finishText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   finishedPanel: { flex: 1, justifyContent: 'flex-end', paddingBottom: 74 },
@@ -919,11 +920,11 @@ const styles = StyleSheet.create({
   replayProgress: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 13 },
   replayProgressFill: { height: 4, borderRadius: 2, backgroundColor: colors.accent },
   replayButton: { height: 43, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, backgroundColor: colors.accent },
-  replayIcon: { color: '#06120e', fontSize: 12, fontWeight: '900' },
+  replayIcon: { color: '#06120e', fontSize: 14, fontWeight: '900' },
   replayText: { color: '#06120e', fontSize: 11, fontWeight: '900' },
   finishedActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   postRunButton: { flex: 1.35, height: 42, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  postRunIcon: { color: colors.accent, fontSize: 15, fontWeight: '900' },
+  postRunIcon: { color: colors.accent, fontSize: 17, fontWeight: '900' },
   postRunText: { color: colors.text, fontSize: 11, fontWeight: '900' },
   startAgainButton: { flex: 1, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(6,15,28,0.88)', borderWidth: 1, borderColor: 'rgba(168,255,24,0.36)' },
   startAgainText: { color: colors.accent, fontSize: 11, fontWeight: '900' },

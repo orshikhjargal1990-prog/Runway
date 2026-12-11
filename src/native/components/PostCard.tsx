@@ -4,6 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import type { MediaItem, Post, PostComment } from '../types';
 import { colors } from '../theme';
 import { createPostComment, fetchPostComments, setPostLiked, setUserFollowing } from '../../lib/runboostApi';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = {
   post: Post;
@@ -38,7 +39,7 @@ function VideoMedia({ uri, mode }: { uri: string; mode: 'card' | 'full' }) {
       />
       {mode === 'card' ? (
         <View pointerEvents="none" style={styles.videoBadge}>
-          <Text style={styles.videoBadgeText}>▶ PREVIEW</Text>
+          <Text style={styles.videoBadgeText}><Ionicons name="play" size={8} /> PREVIEW</Text>
         </View>
       ) : null}
     </View>
@@ -187,7 +188,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
             style={[styles.followButton, following && styles.friendButton, followSaving && styles.followButtonDisabled]}
           >
             <Text style={[styles.followButtonText, following && styles.friendButtonText]}>
-              {following ? '✓ Найз' : '＋ Дагах'}
+              {following ? <><Ionicons name="checkmark" size={10} /> Найз</> : <><Ionicons name="add" size={10} /> Дагах</>}
             </Text>
           </Pressable>
         ) : null}
@@ -202,7 +203,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
               </View>
             ))}
           </ScrollView>
-          {post.media.length > 1 && <Text style={styles.swipeHint}>← swipe →</Text>}
+          {post.media.length > 1 && <Text style={styles.swipeHint}><Ionicons name="swap-horizontal" size={10} /> swipe</Text>}
         </Pressable>
       )}
 
@@ -211,15 +212,15 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
         {post.description ? <Text style={styles.description}>{post.description}</Text> : null}
         <View style={styles.actions}>
           <Pressable onPress={toggleLike} style={styles.actionButton} accessibilityLabel="Like">
-            <Text style={[styles.actionIcon, liked && styles.likedIcon]}>{liked ? '♥' : '♡'}</Text>
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} style={[styles.actionIcon, liked && styles.likedIcon]} />
             <Text style={[styles.actionCount, liked && styles.likedCount]}>{likeCount}</Text>
           </Pressable>
           <Pressable onPress={openComments} style={styles.actionButton} accessibilityLabel="Коммент">
-            <Text style={styles.commentIcon}>◯</Text>
+            <Ionicons name="chatbubble-outline" style={styles.commentIcon} />
             <Text style={styles.actionCount}>{commentCount}</Text>
           </Pressable>
           <Pressable onPress={sharePost} style={[styles.share, styles.shareAtEnd]}>
-            <Text style={styles.shareText}>↗ Хуваалцах</Text>
+            <Text style={styles.shareText}><Ionicons name="share-outline" size={11} /> Хуваалцах</Text>
           </Pressable>
         </View>
       </View>
@@ -227,7 +228,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
       <Modal visible={galleryOpen} transparent animationType="fade">
         <View style={styles.gallery}>
           <Pressable style={styles.close} onPress={() => setGalleryOpen(false)}>
-            <Text style={styles.closeText}>×</Text>
+            <Ionicons name="close" style={styles.closeText} />
           </Pressable>
           {galleryOpen ? (
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
@@ -248,7 +249,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
             <View style={styles.commentHeader}>
               <Text style={styles.commentHeading}>Комментууд</Text>
               <Pressable onPress={() => setCommentsOpen(false)} style={styles.commentClose}>
-                <Text style={styles.commentCloseText}>×</Text>
+                <Ionicons name="close" style={styles.commentCloseText} />
               </Pressable>
             </View>
             <ScrollView style={styles.commentList} contentContainerStyle={styles.commentListContent}>
@@ -285,7 +286,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
                 onPress={addComment}
                 style={[styles.commentSend, (!commentText.trim() || commentSaving) && styles.commentSendDisabled]}
               >
-                <Text style={styles.commentSendText}>↑</Text>
+                <Ionicons name="arrow-up" style={styles.commentSendText} />
               </Pressable>
             </View>
           </View>
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
   actionIcon: { color: '#F4FAFC', fontSize: 22, lineHeight: 24 },
   likedIcon: { color: '#FF496C' },
   likedCount: { color: '#FF8DA3' },
-  commentIcon: { color: '#F4FAFC', fontSize: 18, lineHeight: 20, transform: [{ rotate: '-25deg' }] },
+  commentIcon: { color: '#F4FAFC', fontSize: 20, lineHeight: 22 },
   actionCount: { color: '#D8E3E8', fontSize: 11, fontWeight: '900' },
   share: { height: 30, alignItems: 'center', justifyContent: 'center' },
   shareAtEnd: { marginLeft: 'auto' },
@@ -330,7 +331,7 @@ const styles = StyleSheet.create({
   videoBadgeText: { color: '#FFFFFF', fontSize: 8, fontWeight: '900' },
   gallery: { flex: 1, backgroundColor: 'rgba(0,0,0,0.96)', justifyContent: 'center' },
   close: { position: 'absolute', top: 50, right: 20, zIndex: 2, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  closeText: { color: colors.text, fontSize: 32, lineHeight: 36 },
+  closeText: { color: colors.text, fontSize: 24, lineHeight: 24 },
   fullMedia: { width: 390, height: 720, backgroundColor: '#000' },
   commentBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.46)' },
   commentDismissArea: { flex: 1 },
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   commentHeader: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)' },
   commentHeading: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   commentClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  commentCloseText: { color: '#D8E3E8', fontSize: 26, lineHeight: 28 },
+  commentCloseText: { color: '#D8E3E8', fontSize: 22, lineHeight: 22 },
   commentList: { flex: 1 },
   commentListContent: { padding: 16, gap: 14 },
   commentState: { color: '#AFC1C8', textAlign: 'center', fontSize: 12, fontWeight: '700', marginTop: 28 },
@@ -355,5 +356,5 @@ const styles = StyleSheet.create({
   commentInput: { flex: 1, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', color: '#FFFFFF', paddingHorizontal: 15, fontSize: 13 },
   commentSend: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   commentSendDisabled: { opacity: 0.35 },
-  commentSendText: { color: '#102014', fontSize: 21, fontWeight: '900' }
+  commentSendText: { color: '#102014', fontSize: 18, fontWeight: '900' }
 });
