@@ -15,12 +15,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.runningtrackerapp",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Runway гүйлтийн зай болон маршрутыг бичихийн тулд таны байршлыг ашиглана.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Гүйлт үргэлжилж байх үед апп хаалттай байсан ч зай, маршрутыг хэмжихийн тулд таны байршлыг ашиглана.",
+        "NSLocationWhenInUseUsageDescription": "Runway гүйлтийн зай болон маршрутыг бичихийн тулд гүйлт идэвхтэй үед таны байршлыг ашиглана.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй.",
         "UIBackgroundModes": [
           "location"
         ],
-        "NSPhotoLibraryUsageDescription": "Runway нийтлэлд зураг, бичлэг нэмэхийн тулд таны зурагт хандана."
+        "NSPhotoLibraryUsageDescription": "Runway нийтлэл болон профайлдаа зураг, бичлэг нэмэхийн тулд таны зургийн санд хандана.",
+        "NSLocationAlwaysUsageDescription": "Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй."
       }
     },
     "android": {
@@ -37,13 +38,35 @@
         "POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "plugins": [
-      "expo-location",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Runway гүйлтийн зай болон маршрутыг бичихийн тулд гүйлт идэвхтэй үед таны байршлыг ашиглана.",
+          "locationAlwaysAndWhenInUsePermission": "Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй.",
+          "locationAlwaysPermission": "Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
       "expo-notifications",
-      "expo-image-picker"
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Runway нийтлэл болон профайлдаа зураг, бичлэг нэмэхийн тулд таны зургийн санд хандана.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "owner": "runway-1"
   }

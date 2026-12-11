@@ -7,7 +7,9 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { changeAccountPassword, updateProfileName } from '../../lib/runboostApi';
+import { changeAccountPassword, deleteMyAccount, updateProfileName } from '../../lib/runboostApi';
+import { LegalModal } from './LegalModal';
+import type { LegalDocKey } from '../legal';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '../../lib/authErrors';
 
 const NAME_MIN = 2;
@@ -102,6 +104,8 @@ export function AccountSettingsModal({ visible, userId, name, email, avatarUrl, 
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordStatus, setPasswordStatus] = useState<Status>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKey | null>(null);
 
   // Reset the form each time the screen opens.
   useEffect(() => {
@@ -155,6 +159,39 @@ export function AccountSettingsModal({ visible, userId, name, email, avatarUrl, 
     } finally {
       setPasswordSaving(false);
     }
+  };
+
+  const runDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteMyAccount(userId);
+      onClose();
+      onLogout();
+      Alert.alert('Бүртгэл устгагдлаа', 'Таны бүртгэл болон бүх мэдээлэл бүрмөсөн устгагдлаа.');
+    } catch (error) {
+      Alert.alert('Бүртгэл устгаж чадсангүй', errorText(error));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    if (isDemo || deleting) return;
+    Alert.alert(
+      'Бүртгэлээ устгах уу?',
+      'Таны бүртгэл, нийтлэл, зураг, коммент, мессеж, гүйлтийн түүх бүрмөсөн устгагдана. Энэ үйлдлийг буцаах боломжгүй.',
+      [
+        { text: 'Болих', style: 'cancel' },
+        {
+          text: 'Үргэлжлүүлэх',
+          style: 'destructive',
+          onPress: () => Alert.alert('Та итгэлтэй байна уу?', 'Устгасан бүртгэлийг сэргээх боломжгүй.', [
+            { text: 'Болих', style: 'cancel' },
+            { text: 'Бүрмөсөн устгах', style: 'destructive', onPress: () => void runDeleteAccount() }
+          ])
+        }
+      ]
+    );
   };
 
   const confirmLogout = () => {
@@ -271,13 +308,42 @@ export function AccountSettingsModal({ visible, userId, name, email, avatarUrl, 
               </Pressable>
             </View>
 
+            {/* Legal */}
+            <View style={styles.card}>
+              <Pressable onPress={() => setLegalDoc('privacy')} style={styles.linkRow}>
+                <Ionicons name="shield-checkmark-outline" style={styles.inputIcon} />
+                <Text style={styles.linkText}>Нууцлалын бодлого</Text>
+                <Ionicons name="chevron-forward" style={styles.inputIcon} />
+              </Pressable>
+              <Pressable onPress={() => setLegalDoc('terms')} style={styles.linkRow}>
+                <Ionicons name="document-text-outline" style={styles.inputIcon} />
+                <Text style={styles.linkText}>Үйлчилгээний нөхцөл</Text>
+                <Ionicons name="chevron-forward" style={styles.inputIcon} />
+              </Pressable>
+            </View>
+
             {/* Logout */}
             <Pressable onPress={confirmLogout} style={styles.logoutButton}>
               <Ionicons name="log-out-outline" style={styles.logoutIcon} />
               <Text style={styles.logoutText}>Бүртгэлээс гарах</Text>
             </Pressable>
+
+            {/* Delete account */}
+            <View style={styles.dangerCard}>
+              <Text style={styles.cardTitle}>Бүртгэл устгах</Text>
+              <Text style={styles.cardSubtitle}>Бүртгэл болон түүнтэй холбоотой бүх мэдээлэл бүрмөсөн устгагдана.</Text>
+              <Pressable disabled={isDemo || deleting} onPress={confirmDeleteAccount} style={[styles.deleteButton, (isDemo || deleting) && styles.buttonDisabled]}>
+                {deleting ? <ActivityIndicator color="#FFFFFF" /> : (
+                  <>
+                    <Ionicons name="trash-outline" style={styles.deleteIcon} />
+                    <Text style={styles.deleteText}>Бүртгэлээ устгах</Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
+        <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
       </View>
     </Modal>
   );
@@ -336,5 +402,11 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.35 },
   logoutButton: { height: 50, flexDirection: 'row', gap: 8, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,73,108,0.12)', borderWidth: 1, borderColor: 'rgba(255,73,108,0.32)' },
   logoutIcon: { color: '#FF8AA0', fontSize: 19 },
-  logoutText: { color: '#FF8AA0', fontSize: 14, fontWeight: '900' }
+  logoutText: { color: '#FF8AA0', fontSize: 14, fontWeight: '900' },
+  linkRow: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  linkText: { flex: 1, color: '#E6EEF0', fontSize: 14, fontWeight: '800' },
+  dangerCard: { borderRadius: 22, padding: 16, gap: 10, backgroundColor: 'rgba(255,73,108,0.06)', borderWidth: 1, borderColor: 'rgba(255,73,108,0.24)' },
+  deleteButton: { height: 48, flexDirection: 'row', gap: 8, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9344F' },
+  deleteIcon: { color: '#FFFFFF', fontSize: 18 },
+  deleteText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' }
 });

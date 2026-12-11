@@ -18,6 +18,7 @@ import {
 } from '../../lib/runboostApi';
 import { Ionicons } from '@expo/vector-icons';
 import { AccountSettingsModal } from '../components/AccountSettingsModal';
+import { ModerationSheet, type ModerationTarget } from '../components/ModerationSheet';
 
 type Props = {
   currentUserId: string;
@@ -79,7 +80,6 @@ const PARA_REGISTRATION_TYPES = [
 
 type RegistrationMode = 'regular' | 'para' | 'virtual';
 type RegistrationTypeId = typeof REGISTRATION_TYPES[number]['id'] | typeof PARA_REGISTRATION_TYPES[number]['id'];
-type RegistrationOption = typeof REGISTRATION_TYPES[number] | typeof PARA_REGISTRATION_TYPES[number];
 
 type GalleryPhoto = { id: string; uri: string };
 type WeeklyDay = ProfileDashboardData['weekly'][number];
@@ -436,7 +436,7 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
   const [selectedEventDetail, setSelectedEventDetail] = useState<ClubEvent | null>(null);
   const [eventRegistrationNotice, setEventRegistrationNotice] = useState<ClubEvent | null>(null);
   const [registrationPickerEvent, setRegistrationPickerEvent] = useState<ClubEvent | null>(null);
-  const [qpayPayment, setQpayPayment] = useState<{ event: ClubEvent; option: RegistrationOption } | null>(null);
+  const [chatModerationTarget, setChatModerationTarget] = useState<ModerationTarget | null>(null);
   const [registrationMode, setRegistrationMode] = useState<RegistrationMode>('regular');
   const [selectedRegistrationType, setSelectedRegistrationType] = useState<RegistrationTypeId>('half');
   const [clubDetailOpen, setClubDetailOpen] = useState(false);
@@ -859,16 +859,11 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
     setClubDetailOpen(false);
     setSelectedEventDetail(event);
   };
-  const openQPayPayment = () => {
+  // Registration fee is paid to the organizer directly; the app only records the registration.
+  const submitEventRegistration = async () => {
     if (!registrationPickerEvent) return;
-    const option = registrationOptions.find(item => item.id === selectedRegistrationType) ?? registrationOptions[0];
-    setQpayPayment({ event: registrationPickerEvent, option });
+    const target = registrationPickerEvent;
     setRegistrationPickerEvent(null);
-  };
-  const confirmQPayPayment = async () => {
-    if (!qpayPayment) return;
-    const target = qpayPayment.event;
-    setQpayPayment(null);
     await registerClubEvent(target);
   };
   const registrationOptions = registrationMode === 'para' ? PARA_REGISTRATION_TYPES : REGISTRATION_TYPES;
@@ -1333,10 +1328,20 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
 
       <Modal visible={chatPerson !== null} animationType="slide" onRequestClose={() => setChatPerson(null)}>
         <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <BlurView intensity={62} tint="dark" style={styles.chatHeader}><Pressable onPress={() => setChatPerson(null)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>{chatPerson ? <><PersonAvatar person={chatPerson} style={styles.chatAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{chatPerson.name}</Text><Text style={styles.onlineText}>Идэвхтэй</Text></View></> : null}</BlurView>
-          <ScrollView style={styles.messages} contentContainerStyle={styles.messagesContent}>{messages.map(message => { const mine = message.senderId === currentUserId; return <View key={message.id} style={[styles.bubbleWrap, mine && styles.myBubbleWrap]}><View style={[styles.bubble, mine && styles.myBubble]}><Text style={[styles.bubbleText, mine && styles.myBubbleText]}>{message.body}</Text></View><Text style={styles.bubbleTime}>{shortTime(message.createdAt)}</Text></View>; })}</ScrollView>
+          <BlurView intensity={62} tint="dark" style={styles.chatHeader}><Pressable onPress={() => setChatPerson(null)} style={styles.backButton}><Ionicons name="chevron-back" style={styles.backText} /></Pressable>{chatPerson ? <><PersonAvatar person={chatPerson} style={styles.chatAvatar} /><View style={styles.flex}><Text style={styles.rowName}>{chatPerson.name}</Text><Text style={styles.onlineText}>Идэвхтэй</Text></View><Pressable accessibilityLabel="Мэдэгдэх эсвэл блоклох" hitSlop={8} onPress={() => setChatModerationTarget({ type: 'user', id: chatPerson.id, userId: chatPerson.id, userName: chatPerson.name })} style={styles.backButton}><Ionicons name="ellipsis-horizontal" style={styles.backText} /></Pressable></> : null}</BlurView>
+          <ScrollView style={styles.messages} contentContainerStyle={styles.messagesContent}>{messages.map(message => { const mine = message.senderId === currentUserId; return <View key={message.id} style={[styles.bubbleWrap, mine && styles.myBubbleWrap]}><Pressable disabled={mine} onLongPress={() => setChatModerationTarget({ type: 'message', id: message.id, userId: message.senderId, userName: chatPerson?.name })} style={[styles.bubble, mine && styles.myBubble]}><Text style={[styles.bubbleText, mine && styles.myBubbleText]}>{message.body}</Text></Pressable><Text style={styles.bubbleTime}>{shortTime(message.createdAt)}</Text></View>; })}</ScrollView>
           <BlurView intensity={62} tint="dark" style={styles.composer}><TextInput value={messageText} onChangeText={setMessageText} placeholder="Мессеж..." placeholderTextColor="#82949B" style={styles.messageInput} returnKeyType="send" onSubmitEditing={sendMessage} /><Pressable disabled={!messageText.trim() || sending} onPress={sendMessage} style={[styles.sendButton, (!messageText.trim() || sending) && styles.sendDisabled]}><Ionicons name="arrow-up" style={styles.sendText} /></Pressable></BlurView>
         </KeyboardAvoidingView>
+        <ModerationSheet
+          visible={chatModerationTarget !== null}
+          currentUserId={currentUserId}
+          target={chatModerationTarget}
+          onClose={() => setChatModerationTarget(null)}
+          onBlocked={userId => {
+            setConversations(current => current.filter(item => item.person.id !== userId));
+            setChatPerson(null);
+          }}
+        />
       </Modal>
 
       <Modal visible={Boolean(selectedChallengeDetail)} transparent animationType="fade" onRequestClose={() => setSelectedChallengeDetail(null)}>
@@ -1483,9 +1488,9 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
                         <Text style={styles.registrationTypeMeta}>Нас: {item.age}</Text>
                       </View>
                       <View style={styles.registrationFeatureLine}><Text style={styles.registrationFeatureText}><Ionicons name="checkmark" size={11} /> Энгийн дугаар</Text></View>
-                      <View style={styles.registrationPriceRow}><Text style={styles.registrationPriceLabel}>Төлбөрийн дүн:</Text><Text style={styles.registrationPrice}>{item.price}</Text></View>
-                      <Pressable style={[styles.registrationPayButton, active && styles.registrationPayButtonActive]} onPress={() => active && openQPayPayment()}>
-                        <Text style={[styles.registrationPayText, active && styles.registrationPayTextActive]}>Төлбөр төлөх</Text>
+                      <View style={styles.registrationPriceRow}><Text style={styles.registrationPriceLabel}>Оролцооны хураамж (зохион байгуулагчид төлнө):</Text><Text style={styles.registrationPrice}>{item.price}</Text></View>
+                      <Pressable style={[styles.registrationPayButton, active && styles.registrationPayButtonActive]} onPress={() => active && void submitEventRegistration()}>
+                        <Text style={[styles.registrationPayText, active && styles.registrationPayTextActive]}>Бүртгүүлэх</Text>
                       </Pressable>
                     </Pressable>
                   );
@@ -1496,40 +1501,6 @@ export function ProfileScreen({ currentUserId, currentUserName, posts, joinedCha
         </View>
       </Modal>
 
-      <Modal visible={Boolean(qpayPayment)} transparent animationType="fade" onRequestClose={() => setQpayPayment(null)}>
-        <View style={styles.detailBackdropRoot}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setQpayPayment(null)} />
-          {qpayPayment ? (
-            <View style={styles.qpayCard}>
-              <Pressable accessibilityLabel="Хаах" style={styles.registrationPickerClose} onPress={() => setQpayPayment(null)}>
-                <Ionicons name="close" style={styles.registrationPickerCloseText} />
-              </Pressable>
-              <Text style={styles.qpayBrand}>QPay</Text>
-              <Text style={styles.qpayTitle}>Төлбөр төлөх</Text>
-              <Text style={styles.qpaySubtitle}>{qpayPayment.event.title}</Text>
-              <View style={styles.qpayQr}>
-                {Array.from({ length: 49 }).map((_, index) => (
-                  <View key={index} style={[styles.qpayQrCell, (index % 3 === 0 || index % 7 === 1 || index === 24) && styles.qpayQrCellDark]} />
-                ))}
-              </View>
-              <View style={styles.qpayInfoBox}>
-                <View><Text style={styles.qpayInfoLabel}>Төрөл</Text><Text style={styles.qpayInfoValue}>{qpayPayment.option.title}</Text></View>
-                <View><Text style={styles.qpayInfoLabel}>Төлөх дүн</Text><Text style={styles.qpayAmount}>{qpayPayment.option.price}</Text></View>
-              </View>
-              <Text style={styles.qpayHint}>QPay апп эсвэл банкны апп-аар QR уншуулж төлбөрөө төлнө үү.</Text>
-              <Pressable style={styles.qpayPrimaryButton} onPress={() => void confirmQPayPayment()}>
-                <Text style={styles.qpayPrimaryText}>Төлбөр төлөгдсөн</Text>
-              </Pressable>
-              <Pressable style={styles.qpaySecondaryButton} onPress={() => {
-                setRegistrationPickerEvent(qpayPayment.event);
-                setQpayPayment(null);
-              }}>
-                <Text style={styles.qpaySecondaryText}>Буцах</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      </Modal>
 
       <Modal visible={clubDetailOpen && Boolean(joinedClub)} animationType="slide" onRequestClose={() => setClubDetailOpen(false)}>
         <View style={styles.modalRoot}>
@@ -2043,22 +2014,6 @@ const styles = StyleSheet.create({
   registrationPayButtonActive: { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.42)' },
   registrationPayText: { color: '#9FB2B9', fontSize: 12, fontWeight: '900' },
   registrationPayTextActive: { color: '#102014' },
-  qpayCard: { width: '100%', maxWidth: 360, alignItems: 'center', borderRadius: 24, padding: 20, backgroundColor: '#0A1D22', borderWidth: 1, borderColor: 'rgba(220,244,248,0.24)' },
-  qpayBrand: { color: colors.accent, fontSize: 24, fontWeight: '900', letterSpacing: 0 },
-  qpayTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 8 },
-  qpaySubtitle: { color: '#AFC1C8', fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 5 },
-  qpayQr: { width: 158, height: 158, flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 10, borderRadius: 18, marginTop: 18, backgroundColor: '#FFFFFF' },
-  qpayQrCell: { width: 16, height: 16, borderRadius: 3, backgroundColor: '#FFFFFF' },
-  qpayQrCellDark: { backgroundColor: '#0A1D22' },
-  qpayInfoBox: { alignSelf: 'stretch', gap: 11, borderRadius: 16, padding: 13, marginTop: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  qpayInfoLabel: { color: '#8FA2A9', fontSize: 9, fontWeight: '800' },
-  qpayInfoValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', marginTop: 4 },
-  qpayAmount: { color: colors.accent, fontSize: 18, fontWeight: '900', marginTop: 4 },
-  qpayHint: { color: '#AFC1C8', fontSize: 10, lineHeight: 15, fontWeight: '700', textAlign: 'center', marginTop: 14 },
-  qpayPrimaryButton: { height: 46, alignSelf: 'stretch', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 16, backgroundColor: colors.accent },
-  qpayPrimaryText: { color: '#102014', fontSize: 13, fontWeight: '900' },
-  qpaySecondaryButton: { height: 42, alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  qpaySecondaryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   createGroupModal: { width: '100%', maxWidth: 390, maxHeight: '82%', borderRadius: 24, padding: 18, overflow: 'hidden', backgroundColor: 'rgba(18,31,39,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', shadowColor: '#000000', shadowOpacity: 0.36, shadowRadius: 28, shadowOffset: { width: 0, height: 18 }, elevation: 8 },
   createGroupTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginRight: 34 },
   groupNameInput: { height: 46, borderRadius: 18, paddingHorizontal: 14, marginTop: 16, color: '#FFFFFF', fontSize: 12, fontWeight: '800', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
