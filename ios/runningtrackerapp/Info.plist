@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>running-tracker-app</string>
+    <string>Runway</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -47,24 +47,19 @@
       <key>NSAllowsLocalNetworking</key>
       <true/>
     </dict>
-    <key>NSCameraUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your camera</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Гүйлт үргэлжилж байх үед апп хаалттай байсан ч зай, маршрутыг хэмжихийн тулд таны байршлыг ашиглана.</string>
+    <string>Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй.</string>
     <key>NSLocationAlwaysUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your location</string>
+    <string>Гүйлт идэвхтэй байх үед дэлгэц унтарсан эсвэл апп арын горимд байсан ч зай, маршрутыг үргэлжлүүлэн хэмжихийн тулд таны байршлыг ашиглана. Гүйлт дууссаны дараа байршил цуглуулахгүй.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>running-tracker-app гүйлтийн зай болон маршрутыг бичихийн тулд таны байршлыг ашиглана.</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your microphone</string>
+    <string>Runway гүйлтийн зай болон маршрутыг бичихийн тулд гүйлт идэвхтэй үед таны байршлыг ашиглана.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>running-tracker-app нийтлэлд зураг, бичлэг нэмэхийн тулд таны зурагт хандана.</string>
+    <string>Runway нийтлэл болон профайлдаа зураг, бичлэг нэмэхийн тулд таны зургийн санд хандана.</string>
     <key>RCTNewArchEnabled</key>
     <true/>
     <key>UIBackgroundModes</key>
     <array>
       <string>location</string>
-      <string>fetch</string>
     </array>
     <key>UILaunchStoryboardName</key>
     <string>SplashScreen</string>

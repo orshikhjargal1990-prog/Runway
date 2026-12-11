@@ -5,12 +5,15 @@ import type { MediaItem, Post, PostComment } from '../types';
 import { colors } from '../theme';
 import { createPostComment, fetchPostComments, setPostLiked, setUserFollowing } from '../../lib/runboostApi';
 import { Ionicons } from '@expo/vector-icons';
+import { ModerationSheet, type ModerationTarget } from './ModerationSheet';
 
 type Props = {
   post: Post;
   currentUserId?: string | null;
   onSocialChange?: (postId: string, patch: Partial<Pick<Post, 'likeCount' | 'commentCount' | 'likedByMe' | 'isFollowing'>>) => void;
   onOpenAuthor?: (post: Post) => void;
+  /** Called after the current user blocked someone, so their content can be hidden. */
+  onUserBlocked?: (userId: string) => void;
 };
 
 function VideoMedia({ uri, mode }: { uri: string; mode: 'card' | 'full' }) {
@@ -58,7 +61,7 @@ function Media({ item, mode }: { item: MediaItem; mode: 'card' | 'full' }) {
   );
 }
 
-export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: Props) {
+export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor, onUserBlocked }: Props) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -71,13 +74,14 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
   const [following, setFollowing] = useState(post.isFollowing ?? false);
   const [followSaving, setFollowSaving] = useState(false);
   const [cardWidth, setCardWidth] = useState(320);
+  const [moderationTarget, setModerationTarget] = useState<ModerationTarget | null>(null);
   const mediaWidth = Math.max(240, cardWidth - 2);
 
   const sharePost = async () => {
     const mediaUrl = post.media[0]?.uri;
     await Share.share({
       title: post.title,
-      message: `${post.user}: ${post.title}${post.description ? `\n${post.description}` : ''}${mediaUrl ? `\n${mediaUrl}` : ''}\n\nRUNBOOST дээр хуваалцав.`,
+      message: `${post.user}: ${post.title}${post.description ? `\n${post.description}` : ''}${mediaUrl ? `\n${mediaUrl}` : ''}\n\nRunway дээр хуваалцав.`,
       url: mediaUrl
     });
   };
@@ -127,7 +131,7 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
     if (!currentUserId || currentUserId === 'demo-runner') return;
     setCommentsLoading(true);
     try {
-      const loadedComments = await fetchPostComments(post.id);
+      const loadedComments = await fetchPostComments(post.id, currentUserId);
       setComments(loadedComments);
       setCommentCount(loadedComments.length);
       onSocialChange?.(post.id, { likedByMe: liked, likeCount, commentCount: loadedComments.length });
@@ -190,6 +194,16 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
             <Text style={[styles.followButtonText, following && styles.friendButtonText]}>
               {following ? <><Ionicons name="checkmark" size={10} /> Найз</> : <><Ionicons name="add" size={10} /> Дагах</>}
             </Text>
+          </Pressable>
+        ) : null}
+        {!post.isMe ? (
+          <Pressable
+            accessibilityLabel="Нийтлэлийг мэдэгдэх эсвэл блоклох"
+            hitSlop={8}
+            onPress={() => setModerationTarget({ type: 'post', id: post.id, userId: post.userId, userName: post.user })}
+            style={styles.moreButton}
+          >
+            <Ionicons name="ellipsis-horizontal" style={styles.moreIcon} />
           </Pressable>
         ) : null}
       </View>
@@ -263,7 +277,18 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
                   <View style={styles.commentBubble}>
                     <View style={styles.commentMetaRow}>
                       <Text style={styles.commentUser}>{comment.user}</Text>
-                      <Text style={styles.commentTime}>{comment.time}</Text>
+                      <View style={styles.commentMetaRight}>
+                        <Text style={styles.commentTime}>{comment.time}</Text>
+                        {comment.userId && comment.userId !== currentUserId ? (
+                          <Pressable
+                            accessibilityLabel="Комментыг мэдэгдэх"
+                            hitSlop={8}
+                            onPress={() => setModerationTarget({ type: 'comment', id: comment.id, userId: comment.userId, userName: comment.user })}
+                          >
+                            <Ionicons name="flag-outline" style={styles.commentFlag} />
+                          </Pressable>
+                        ) : null}
+                      </View>
                     </View>
                     <Text style={styles.commentBody}>{comment.body}</Text>
                   </View>
@@ -291,7 +316,26 @@ export function PostCard({ post, currentUserId, onSocialChange, onOpenAuthor }: 
             </View>
           </View>
         </KeyboardAvoidingView>
+        {/* Nested so it can open above the comment sheet. */}
+        <ModerationSheet
+          visible={commentsOpen && moderationTarget?.type === 'comment'}
+          currentUserId={currentUserId}
+          target={moderationTarget}
+          onClose={() => setModerationTarget(null)}
+          onBlocked={userId => {
+            setComments(current => current.filter(comment => comment.userId !== userId));
+            onUserBlocked?.(userId);
+          }}
+        />
       </Modal>
+
+      <ModerationSheet
+        visible={moderationTarget?.type === 'post'}
+        currentUserId={currentUserId}
+        target={moderationTarget}
+        onClose={() => setModerationTarget(null)}
+        onBlocked={userId => onUserBlocked?.(userId)}
+      />
     </View>
   );
 }
@@ -351,6 +395,10 @@ const styles = StyleSheet.create({
   commentMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   commentUser: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   commentTime: { color: '#9FB0B7', fontSize: 8, fontWeight: '700' },
+  commentMetaRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  commentFlag: { color: '#9FB0B7', fontSize: 13 },
+  moreButton: { width: 30, height: 28, alignItems: 'center', justifyContent: 'center' },
+  moreIcon: { color: '#D8E3E8', fontSize: 18 },
   commentBody: { color: '#D8E3E8', fontSize: 12, lineHeight: 17, marginTop: 4 },
   commentComposer: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingTop: 10, paddingBottom: Platform.OS === 'ios' ? 28 : 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(3,13,16,0.92)' },
   commentInput: { flex: 1, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', color: '#FFFFFF', paddingHorizontal: 15, fontSize: 13 },

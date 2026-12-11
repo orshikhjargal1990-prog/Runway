@@ -8,7 +8,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "legal:build": "node scripts/build-legal-pages.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

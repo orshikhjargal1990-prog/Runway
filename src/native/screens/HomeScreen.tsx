@@ -440,7 +440,7 @@ function WeatherMotionBackground({ mood }: { mood: WeatherMood }) {
 }
 
 export function HomeScreen({
-  posts,
+  posts: allPosts,
   currentUserId,
   challenges,
   routes,
@@ -459,6 +459,12 @@ export function HomeScreen({
   onRemoveRunner,
   onPostSocialChange
 }: Props) {
+  // Users blocked during this session; the next feed fetch filters them server-side.
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const posts = useMemo(
+    () => (blockedUserIds.length ? allPosts.filter(post => !post.userId || !blockedUserIds.includes(post.userId)) : allPosts),
+    [allPosts, blockedUserIds]
+  );
   const homeChallenges = challenges.filter(challenge => challenge.group === '5k');
   const corporateChallenges = challenges.filter(challenge => challenge.group === '10k');
   const marathonChallenges = challenges.filter(challenge => challenge.group === 'marathon');
@@ -1120,6 +1126,7 @@ export function HomeScreen({
                 currentUserId={currentUserId}
                 onOpenAuthor={openPostAuthorProfile}
                 onSocialChange={onPostSocialChange}
+                onUserBlocked={userId => setBlockedUserIds(current => (current.includes(userId) ? current : [...current, userId]))}
               />
             </View>
           ))}
